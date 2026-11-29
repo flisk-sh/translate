@@ -1,0 +1,108 @@
+// The pages of translate.flisk.si: the home page and the result page. Server-rendered HTML, no framework, no build step.
+// Everything that comes from the request (the text, the language codes) goes through esc() before it is printed.
+import { SEARCH_LINK } from './opensearch.js';
+import { LANGUAGES, langName } from './languages.js';
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const svg = (d, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// Two opposing arrows: the same glyph as the product icon.
+const ARROWS = '<path d="M4 8h16M16 4l4 4-4 4"/><path d="M20 16H4M8 12l-4 4 4 4"/>';
+export const ICON = {
+  translate: (s) => svg(ARROWS, s),
+  swap: (s) => svg('<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>', s),
+  copy: (s) => svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', s),
+};
+
+const FONTS = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">';
+const BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Translate" data-icon="translate" data-accent="#0d9488" data-text="Translate text into your language, right from the address bar." defer></script>';
+const FAVICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ARROWS}</svg>`)}`;
+
+const CSS = `
+*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.5 Geist,system-ui,-apple-system,Segoe UI,sans-serif;color:#1f2328;background:#fff}
+a{color:#0f766e;text-decoration:none}a:hover{text-decoration:underline}
+.logo{font-weight:700;font-size:22px;letter-spacing:-.02em;color:#1f2328;display:inline-flex;align-items:center;gap:6px}.logo b{font-weight:inherit}.logo span{color:#0d9488}.logo svg{color:#0d9488}.logo:hover{text-decoration:none}
+.home{min-height:calc(100vh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.home .logo{font-size:44px;margin-bottom:28px}.home form{width:min(680px,100%)}
+header.top{display:flex;align-items:flex-start;gap:20px;padding:18px 24px 0;flex-wrap:wrap}header.top form{flex:1;max-width:760px;min-width:280px}
+form.tr .pick{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+form.tr select{flex:1;min-width:0;height:40px;border:1px solid #dfe1e5;border-radius:20px;padding:0 14px;font:inherit;background:#fff;color:inherit}
+.ib{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#5f6368;cursor:pointer;flex:none}
+.ib:hover{background:#f1f3f4}
+.ta{border:1px solid #dfe1e5;border-radius:18px;padding:12px 16px;background:#fff;box-shadow:0 1px 6px rgba(32,33,36,.08)}
+.ta:focus-within{box-shadow:0 1px 8px rgba(32,33,36,.2);border-color:transparent}
+.ta textarea{display:block;width:100%;min-height:110px;resize:vertical;border:0;outline:0;font:inherit;font-size:16px;background:transparent;color:inherit}
+form.tr .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+form.tr .hint{color:#70757a;font-size:13px}
+.go{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 20px;border:0;border-radius:20px;background:#0d9488;color:#fff;font:inherit;font-weight:600;cursor:pointer}.go:hover{background:#0f766e}
+main.res{padding:20px 24px 60px;max-width:812px}
+.out{border:1px solid #dadce0;border-radius:14px;padding:16px 18px;background:#fff}
+.langs{color:#70757a;font-size:13px;margin:0 0 8px}.langs b{color:#1f2328;font-weight:600}
+.tx{margin:0;font-size:20px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid #dadce0;border-radius:17px;background:#fff;color:#3c4043;font:inherit;font-size:14px;cursor:pointer}.btn:hover{background:#f8f9fa;text-decoration:none}
+.note{color:#9a6700;font-size:13px;margin:12px 0 0}
+.to{margin:18px 0 0;font-size:14px;color:#4d5156}.to a{display:inline-block;margin:0 10px 4px 0}
+.err{border:1px solid #f1c4c0;background:#fdf3f2;color:#8a1c14;border-radius:14px;padding:14px 18px}.err b{display:block}
+.legal{color:#70757a;font-size:13px;margin:22px 0 0}
+@media (max-width:700px){header.top{padding:14px 16px 0}main.res{padding:16px 16px 60px}}
+`;
+
+const shell = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${SEARCH_LINK}${FONTS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}</body></html>`;
+
+// Languages in the picker are alphabetical; the list in languages.js puts the common ones first.
+const SORTED = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name));
+const options = (selected) => SORTED.map((l) => `<option value="${esc(l.code)}"${l.code === selected ? ' selected' : ''}>${esc(l.name)} (${esc(l.code)})</option>`).join('');
+
+const logo = `<a class="logo" href="/">${ICON.translate(40)}<b>translate<span>.</span>flisk</b></a>`;
+
+// `result` (translated text) and `detected` let the swap button turn the answer into the next input.
+function form({ text, from, to, detected = '', hasResult = false, autofocus = false }) {
+  return `<form class="tr" action="/" method="get" data-detected="${esc(detected)}"${hasResult ? ' data-has-result' : ''}>
+<div class="pick"><select name="from" aria-label="Translate from"><option value=""${from ? '' : ' selected'}>Detect language</option>${options(from)}</select><button class="ib" type="button" data-swap title="Swap languages" aria-label="Swap languages">${ICON.swap(20)}</button><select name="to" id="to" aria-label="Translate into">${options(to)}</select></div>
+<div class="ta"><textarea name="q" maxlength="2000" aria-label="Text to translate" placeholder="Type or paste text to translate"${autofocus ? ' autofocus' : ''}>${esc(text)}</textarea></div>
+<div class="row"><span class="hint">Up to 2000 characters. Ctrl or Cmd + Enter translates.</span><button class="go" type="submit">${ICON.translate(18)}Translate</button></div>
+</form>`;
+}
+
+const SCRIPT = `<script>(()=>{const f=document.querySelector('form.tr');if(!f)return;
+const from=f.elements.from,to=f.elements.to,q=f.elements.q,out=document.getElementById('out');
+f.querySelector('[data-swap]').addEventListener('click',()=>{const next=from.value||f.dataset.detected||(to.value==='en'?'uk':'en');from.value=to.value;to.value=next;if(out&&f.hasAttribute('data-has-result')){q.value=out.innerText;f.requestSubmit()}});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();f.requestSubmit()}});
+to.addEventListener('change',()=>{if(f.hasAttribute('data-has-result'))f.requestSubmit()});
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(out.innerText);const t=b.lastChild.textContent;b.lastChild.textContent='Copied';setTimeout(()=>{b.lastChild.textContent=t},1500)}catch(e){}}));
+document.querySelectorAll('[data-focus]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();to.focus()}));
+})()</script>`;
+
+// `to` is the code the page translates into: Accept-Language, else English.
+export const homePage = ({ to, error = '' }) =>
+  shell(
+    'translate.flisk.si: translate text in the address bar',
+    `<div class="home">${logo}${error ? `<p class="err" role="alert"><b>${esc(error)}</b></p>` : ''}${form({ text: '', from: '', to, autofocus: true })}</div>`,
+  );
+
+// Languages offered as one-click targets under the result (the picker has all of them).
+const QUICK = ['en', 'uk', 'ru', 'de', 'fr', 'es', 'it', 'pl'];
+const MAX_QUICK_URL = 1500;
+
+export const targetUrl = (text, from, to) => `/?q=${encodeURIComponent(text)}${from ? `&from=${from}` : ''}&to=${to}`;
+
+export function resultPage({ text, from, to, translation = '', detected = '', truncated = false, error = '' }) {
+  const src = from || detected;
+  const srcLabel = src ? `${esc(langName(src) || src.toUpperCase())} (${esc(src)})` : 'unknown language';
+  const kind = from ? 'From' : 'Detected';
+  const links = text.length <= 300 && encodeURIComponent(text).length <= MAX_QUICK_URL ? QUICK.filter((c) => c !== to).map((c) => `<a href="${esc(targetUrl(text, from, c))}">${esc(langName(c))}</a>`).join('') : '';
+  const body = error
+    ? `<div class="err" role="alert"><b>${esc(error)}</b>Your text is still in the box above. <a href="${esc(targetUrl(text, from, to))}">Try again</a>.</div>`
+    : `<section class="out" aria-live="polite">
+<p class="langs">${kind}: <b>${srcLabel}</b> &rarr; <b>${esc(langName(to))} (${esc(to)})</b></p>
+<p class="tx" id="out" lang="${esc(to)}" dir="auto">${esc(translation)}</p>
+<div class="acts"><button class="btn" type="button" data-copy>${ICON.copy(16)}<span>Copy</span></button><a class="btn" href="#to" data-focus>Change target language</a></div>
+${truncated ? '<p class="note">Your text was longer than 2000 characters, so only the first 2000 were translated.</p>' : ''}
+</section>
+<p class="to">Translate into: ${links}</p>`;
+  return shell(
+    `${text.replace(/\s+/g, ' ').slice(0, 60)}: translate`,
+    `<header class="top">${logo}${form({ text, from, to, detected: src, hasResult: !error })}</header><main class="res">${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
+  );
+}

@@ -1,0 +1,16 @@
+name = "flisk-translate"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# translate.flisk.si on the flisk.si zone. No database, no KV, no secrets: Workers AI translates, finished
+# translations are kept 24 hours in the Cache API.
+routes = [{ pattern = "translate.flisk.si", custom_domain = true }]
+
+# Workers AI (no key). The free 10,000 neurons a day are shared with the account's other Workers (search.flisk.si,
+# chat.flisk.si): a translation is one non-streaming call with max_tokens sized to the text, and a repeat is a cache hit.
+[ai]
+binding = "AI"
+
+[vars]
+PUBLIC_ORIGIN = "https://translate.flisk.si"
+# TRANSLATE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"   # optional: a cheaper model than the default mistral-small-3.1-24b
