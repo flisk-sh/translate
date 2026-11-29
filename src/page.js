@@ -1,7 +1,8 @@
 // The pages of translate.flisk.si: the home page and the result page. Server-rendered HTML, no framework, no build step.
 // Everything that comes from the request (the text, the language codes) goes through esc() before it is printed.
 import { SEARCH_LINK } from './opensearch.js';
-import { LANGUAGES, langName } from './languages.js';
+import { LANGUAGES, POPULAR, langName } from './languages.js';
+import { PHRASES, phraseUrl } from './phrases.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -22,8 +23,9 @@ const CSS = `
 *{box-sizing:border-box}html,body{margin:0}body{font:15px/1.5 Geist,system-ui,-apple-system,Segoe UI,sans-serif;color:#1f2328;background:#fff}
 a{color:#0f766e;text-decoration:none}a:hover{text-decoration:underline}
 .logo{font-weight:700;font-size:22px;letter-spacing:-.02em;color:#1f2328;display:inline-flex;align-items:center;gap:6px}.logo b{font-weight:inherit}.logo span{color:#0d9488}.logo svg{color:#0d9488}.logo:hover{text-decoration:none}
-.home{min-height:calc(100vh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
-.home .logo{font-size:44px;margin-bottom:28px}.home form{width:min(680px,100%)}
+.home{display:flex;flex-direction:column;align-items:center;padding:56px 24px 28px}
+.home .logo{font-size:44px;margin-bottom:12px}.home form{width:min(680px,100%)}
+.home .lede{margin:0 0 24px;color:#4d5156;text-align:center}
 header.top{display:flex;align-items:flex-start;gap:20px;padding:18px 24px 0;flex-wrap:wrap}header.top form{flex:1;max-width:760px;min-width:280px}
 form.tr .pick{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 form.tr select{flex:1;min-width:0;height:40px;border:1px solid #dfe1e5;border-radius:20px;padding:0 14px;font:inherit;background:#fff;color:inherit}
@@ -45,10 +47,28 @@ main.res{padding:20px 24px 60px;max-width:812px}
 .to{margin:18px 0 0;font-size:14px;color:#4d5156}.to a{display:inline-block;margin:0 10px 4px 0}
 .err{border:1px solid #f1c4c0;background:#fdf3f2;color:#8a1c14;border-radius:14px;padding:14px 18px}.err b{display:block}
 .legal{color:#70757a;font-size:13px;margin:22px 0 0}
-@media (max-width:700px){header.top{padding:14px 16px 0}main.res{padding:16px 16px 60px}}
+.info{width:min(1040px,100%);margin:0 auto;padding:8px 24px 56px}
+.info h2{font-size:20px;letter-spacing:-.01em;margin:36px 0 4px}.info h3{font-size:13px;font-weight:600;color:#70757a;text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
+.info .sub{margin:0 0 4px;color:#4d5156;font-size:14px}
+.grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.lg{display:flex;flex-direction:column;border:1px solid #dadce0;border-radius:12px;padding:8px 12px;color:#1f2328;min-height:54px;justify-content:center}
+.lg:hover{background:#f8f9fa;text-decoration:none;border-color:#0d9488}
+.lg .n{font-weight:600;overflow-wrap:anywhere}.lg .e{font-size:12px;color:#70757a}
+.lg[aria-current=true]{background:#0d9488;border-color:#0d9488;color:#fff}.lg[aria-current=true] .e{color:#d5f2ee}
+.pb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:12px}
+.pb-cat{border:1px solid #dadce0;border-radius:14px;padding:14px 16px}.pb-cat h3{margin:0 0 8px}
+.pb-cat ul{list-style:none;margin:0;padding:0}.pb-cat li{margin:0}
+.ph{display:block;padding:5px 0;color:#1f2328;border-bottom:1px solid #f1f3f4}.pb-cat li:last-child .ph{border-bottom:0}
+a.ph{color:#0f766e}.pb .enhint{display:none;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fff8e5;color:#7a5a00;font-size:14px}.pb[data-to=en] .enhint{display:block}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:12px}
+.how .card{border:1px solid #dadce0;border-radius:14px;padding:14px 16px}.how h3{margin:0 0 8px;text-transform:none;letter-spacing:0;font-size:16px;color:#1f2328}
+.how p{margin:0 0 8px;font-size:14px;color:#3c4043}.how p:last-child{margin-bottom:0}
+code,pre{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f3f4;border-radius:6px}code{padding:1px 5px;overflow-wrap:anywhere}
+pre{padding:10px 12px;margin:0 0 8px;overflow-x:auto}pre code{padding:0;background:none;overflow-wrap:normal}
+@media (max-width:700px){.home{padding:32px 16px 20px}.info{padding:4px 16px 40px}.home .logo{font-size:36px}header.top{padding:14px 16px 0}main.res{padding:16px 16px 60px}}
 `;
 
-const shell = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${SEARCH_LINK}${FONTS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}</body></html>`;
+const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${SEARCH_LINK}${FONTS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${extraScript}</body></html>`;
 
 // Languages in the picker are alphabetical; the list in languages.js puts the common ones first.
 const SORTED = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name));
@@ -74,11 +94,60 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',a
 document.querySelectorAll('[data-focus]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();to.focus()}));
 })()</script>`;
 
-// `to` is the code the page translates into: Accept-Language, else English.
-export const homePage = ({ to, error = '' }) =>
+// Home page only: picking a language (a grid link or the select) updates the selection, the phrase links and the
+// address in place. Without JavaScript the grid links are plain /?to=<code> links and do the same with a reload.
+const HOME_SCRIPT = `<script>(()=>{const g=document.querySelector('[data-grid]'),pb=document.querySelector('[data-phrases]'),to=document.getElementById('to');if(!g||!to)return;
+const set=c=>{to.value=c;pb.dataset.to=c;
+g.querySelectorAll('[data-lang]').forEach(a=>{if(a.dataset.lang===c)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+pb.querySelectorAll('[data-q]').forEach(a=>{if(c==='en')a.removeAttribute('href');else a.setAttribute('href','/?q='+encodeURIComponent(a.dataset.q)+'&to='+c)});
+try{history.replaceState(null,'','/?to='+c)}catch(e){}};
+g.addEventListener('click',e=>{const a=e.target.closest('[data-lang]');if(a){e.preventDefault();set(a.dataset.lang)}});
+to.addEventListener('change',()=>set(to.value));
+})()</script>`;
+
+const languageLink = (l, to) =>
+  `<li><a class="lg" href="/?to=${esc(l.code)}" data-lang="${esc(l.code)}"${l.code === to ? ' aria-current="true"' : ''}><span class="n" lang="${esc(l.code)}" dir="auto">${esc(l.native)}</span><span class="e">${esc(l.name)}</span></a></li>`;
+
+// Popular languages first, then every other one A to Z by English name. Each language is listed once.
+const POPULAR_LANGS = POPULAR.map((c) => LANGUAGES.find((l) => l.code === c)).filter(Boolean);
+const OTHER_LANGS = SORTED.filter((l) => !POPULAR.includes(l.code));
+
+const languageGrid = (to) =>
+  `<section aria-labelledby="h-langs"><h2 id="h-langs">Translate into</h2><p class="sub">Pick the language you want. It becomes the target of the box above and of the phrases below.</p>
+<div data-grid><h3>Popular</h3><ul class="grid">${POPULAR_LANGS.map((l) => languageLink(l, to)).join('')}</ul>
+<h3>All languages, A to Z</h3><ul class="grid">${OTHER_LANGS.map((l) => languageLink(l, to)).join('')}</ul></div></section>`;
+
+// A phrase is a link to /?q=<phrase>&to=<target>. Into English it is plain text: the phrases are English already, so a
+// click would only spend a model call to return the same words.
+const phraseLink = (phrase, to) => (to === 'en' ? `<a class="ph" data-q="${esc(phrase)}">${esc(phrase)}</a>` : `<a class="ph" data-q="${esc(phrase)}" href="${esc(phraseUrl(phrase, to))}">${esc(phrase)}</a>`);
+
+const phrasebook = (to) =>
+  `<section aria-labelledby="h-pb"><h2 id="h-pb">Phrasebook</h2><p class="sub">Everyday phrases. Click one to translate it into the language selected above. The answer is kept for 24 hours, so it loads fast the next time.</p>
+<div class="pb" data-phrases data-to="${esc(to)}"><p class="enhint">The phrases are in English. Choose another language above to translate them.</p><div class="pb-list">${PHRASES.map((c) => `<div class="pb-cat"><h3 id="pb-${esc(c.id)}">${esc(c.title)}</h3><ul aria-labelledby="pb-${esc(c.id)}">${c.items.map((p) => `<li>${phraseLink(p, to)}</li>`).join('')}</ul></div>`).join('')}</div></div></section>`;
+
+const howTo = (origin) => {
+  const base = esc(origin);
+  return `<section aria-labelledby="h-how"><h2 id="h-how">How to use it</h2><div class="how">
+<div class="card"><h3>Translate from the address bar</h3>
+<p>Add this site to your browser as a search engine: name <code>flisk translate</code>, shortcut <code>tr</code>, URL <code>${base}/?q=%s</code>. In Dia and other Chromium browsers it is under Settings, Search engine, Manage search engines. Firefox offers it from the address bar.</p>
+<p>Then type <code>tr</code>, a space, and your text in the address bar. The browser sends only the text, so it is translated into your browser's first language, or English.</p></div>
+<div class="card"><h3>Use the API</h3>
+<p>Public JSON, no key, no cookies.</p>
+<pre><code>curl '${base}/api/translate?q=Dober%20dan&amp;to=en'</code></pre>
+<p>It answers <code>{"q":"Dober dan","from":"sl","to":"en","text":"Good day"}</code>. <a href="/api/languages">/api/languages</a> lists the codes.</p></div>
+<div class="card"><h3>What happens to your text</h3>
+<p>It goes to Workers AI (Cloudflare) in one call that detects the language and translates it. A finished translation is kept in the Cache API for 24 hours under a key made from a hash of the text and the languages, so the same text again costs no model call.</p>
+<p>Nothing else is stored by this site: no database, no accounts, no cookies. A text sent as <code>?q=</code> is part of the address, so your browser keeps it in its history.</p></div>
+</div></section>`;
+};
+
+// `to` is the code the page translates into: ?to=, else Accept-Language, else English. Rendering the home makes no model call.
+export const homePage = ({ to, error = '', origin = 'https://translate.flisk.si' }) =>
   shell(
     'translate.flisk.si: translate text in the address bar',
-    `<div class="home">${logo}${error ? `<p class="err" role="alert"><b>${esc(error)}</b></p>` : ''}${form({ text: '', from: '', to, autofocus: true })}</div>`,
+    `<div class="home">${logo}<p class="lede">Translate text into ${LANGUAGES.length} languages. The source language is detected for you. No account.</p>${error ? `<p class="err" role="alert"><b>${esc(error)}</b></p>` : ''}${form({ text: '', from: '', to, autofocus: true })}</div>
+<main class="info">${languageGrid(to)}${phrasebook(to)}${howTo(origin)}</main>`,
+    HOME_SCRIPT,
   );
 
 // Languages offered as one-click targets under the result (the picker has all of them).

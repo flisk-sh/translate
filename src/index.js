@@ -1,5 +1,5 @@
 // translate.flisk.si: translate text, right from the browser's address bar.
-//   GET /                   home, or the translation with ?q=<text>&to=<code> (&from=<code>, default auto-detect)
+//   GET /                   home (language grid, phrasebook, how-to; ?to=<code> picks the target), or the translation with ?q=<text>&to=<code> (&from=<code>, default auto-detect)
 //   GET /api/translate      { q, from, to, text }   ?q=&to=&from=  (public JSON, CORS open)
 //   GET /api/languages      { languages: [{ code, name }] }
 //   GET /icon-512.png       the product icon (also /icon.svg and /favicon.ico)
@@ -70,8 +70,8 @@ async function route(request, env, deps) {
       const preferred = fromAcceptLanguage(request.headers.get('accept-language')) || 'en';
       const langs = readLanguages(url, preferred);
       const { text, truncated } = cleanText(url.searchParams.get('q'));
-      if (langs.error) return html(homePage({ to: preferred, error: langs.error }), { status: 400 });
-      if (!text) return html(homePage({ to: langs.to }), { cacheSeconds: 300, vary: 'Accept-Language' });
+      if (langs.error) return html(homePage({ to: preferred, error: langs.error, origin: self }), { status: 400 });
+      if (!text) return html(homePage({ to: langs.to, origin: self }), { cacheSeconds: 300, vary: 'Accept-Language' });
       // A HEAD request asks for headers only: it must not spend a model call.
       if (head) return html('');
       const r = await translate({ text, from: langs.from, to: langs.to }, env, deps);
