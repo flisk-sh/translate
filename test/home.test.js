@@ -171,7 +171,7 @@ describe('home: output, headers and cost', () => {
     expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
     expect(html).not.toMatch(/<img\b/);
     const external = [...html.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)].map((m) => new URL(m[1]).origin);
-    expect(new Set(external)).toEqual(new Set(['https://fonts.gstatic.com', 'https://fonts.googleapis.com', 'https://flisk.si']));
+    expect(new Set(external)).toEqual(new Set(['https://fonts.gstatic.com', 'https://fonts.googleapis.com', 'https://flisk.sh', 'https://flisk.si']));
   });
 
   test('the page stays light', async () => {
