@@ -69,7 +69,9 @@ pre{padding:10px 12px;margin:0 0 8px;overflow-x:auto}pre code{padding:0;backgrou
 @media (max-width:700px){.home{padding:32px 16px 20px}.info{padding:4px 16px 40px}.home .logo{font-size:36px}header.top{padding:14px 16px 0}main.res{padding:16px 16px 60px}}
 `;
 
-const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${extraScript}${FOOTER}</body></html>`;
+const ANALYTICS = '<script defer data-domain="translate.flisk.si" src="https://flisk.sh/a.js"></script>';
+
+const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${extraScript}${FOOTER}</body></html>`;
 
 // Languages in the picker are alphabetical; the list in languages.js puts the common ones first.
 const SORTED = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name));

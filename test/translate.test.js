@@ -371,7 +371,7 @@ describe('the result page', () => {
     expect(html).toContain('&lt;script&gt;alert(4)&lt;/script&gt;');
     const title = /<title>(.*?)<\/title>/.exec(html)[1];
     expect(title).not.toContain('<');
-    expect(Array.from(html.matchAll(/<script/g))).toHaveLength(3); // the bar, the footer and our own inline script, nothing from the data
+    expect(Array.from(html.matchAll(/<script/g))).toHaveLength(4); // analytics, the bar, the footer and our own inline script, nothing from the data
   });
 });
 
@@ -431,6 +431,17 @@ describe('methods, headers and routes', () => {
       }
     }
     expect(ai.calls).toHaveLength(0);
+  });
+
+  test('pages carry the Flisk analytics snippet in <head>, allowed by the CSP', async () => {
+    for (const path of ['/', '/?q=hello&to=de']) {
+      const r = await call(path);
+      const html = await r.text();
+      const head = html.slice(0, html.indexOf('</head>'));
+      expect(head).toContain('<script defer data-domain="translate.flisk.si" src="https://flisk.sh/a.js"></script>');
+      expect(r.headers.get('content-security-policy')).toContain('script-src \'unsafe-inline\' https://flisk.si https://flisk.sh');
+      expect(r.headers.get('content-security-policy')).toContain('connect-src \'self\' https://analytics.flisk.si https://flisk.sh');
+    }
   });
 
   test('pages carry a strict CSP, nosniff and no cookies', async () => {
