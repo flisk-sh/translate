@@ -25,7 +25,7 @@ export const csp = () =>
     "img-src 'self' data: https://flisk.si",
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    "frame-ancestors https://analytics.flisk.si",
     "base-uri 'none'",
   ].join('; ');
 
