@@ -10,7 +10,7 @@ describe('OpenSearch descriptor', () => {
     const xml = await r.text();
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(xml).toContain('<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/"');
-    expect(xml).toContain('<ShortName>flisk translate</ShortName>');
+    expect(xml).toContain('<ShortName>Flisk Translate</ShortName>');
     expect(xml).toContain('<Url type="text/html" method="get" template="https://translate.flisk.si/?q={searchTerms}"/>');
     expect(xml.trimEnd().endsWith('</OpenSearchDescription>')).toBe(true);
   });
@@ -79,5 +79,12 @@ describe('pages advertise the descriptor', () => {
   test('a result page links it too', async () => {
     const html = await (await call('/?q=hello')).text();
     expect(html).toContain(SEARCH_LINK);
+  });
+});
+
+describe('favicon for the browser search engine list', () => {
+  test('the home page declares the 16x16 PNG icon, which Chrome shows next to the engine (it ignores data: icons)', async () => {
+    const html = await (await call("/")).text();
+    expect(html).toContain('<link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">');
   });
 });
