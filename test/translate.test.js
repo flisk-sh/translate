@@ -449,7 +449,8 @@ describe('methods, headers and routes', () => {
       const r = await call(path);
       const csp = r.headers.get('content-security-policy');
       expect(csp).toContain("default-src 'none'");
-      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("frame-ancestors https://analytics.flisk.si");
+      expect(csp).not.toContain("frame-ancestors 'none'");
       expect(csp).toContain("base-uri 'none'");
       expect(csp).toContain("form-action 'self'");
       expect(csp).toContain('script-src \'unsafe-inline\' https://flisk.si https://flisk.sh');
