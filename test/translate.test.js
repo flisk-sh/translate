@@ -371,7 +371,7 @@ describe('the result page', () => {
     expect(html).toContain('&lt;script&gt;alert(4)&lt;/script&gt;');
     const title = /<title>(.*?)<\/title>/.exec(html)[1];
     expect(title).not.toContain('<');
-    expect(Array.from(html.matchAll(/<script/g))).toHaveLength(2); // the bar and our own inline script, nothing from the data
+    expect(Array.from(html.matchAll(/<script/g))).toHaveLength(3); // the bar, the footer and our own inline script, nothing from the data
   });
 });
 
@@ -455,6 +455,7 @@ describe('methods, headers and routes', () => {
     expect(html).toContain('<select name="to"');
     expect(html).toContain('Translate</button>');
     expect(html).toContain('<script src="https://flisk.si/assets/bar.js"');
+    expect(html).toContain('<script src="https://flisk.si/assets/footer.js" defer></script>');
     expect(html).toContain('translate<span>.</span>flisk');
     expect(html).toContain('<form class="tr" action="/" method="get"');
   });
