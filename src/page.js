@@ -17,6 +17,7 @@ export const ICON = {
 
 const FONTS = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">';
 const BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Translate" data-icon="translate" data-accent="#0d9488" data-text="Translate text into your language, right from the address bar." defer></script>';
+const FOOTER = '<script src="https://flisk.si/assets/footer.js" defer></script>';
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ARROWS}</svg>`)}`;
 
 const CSS = `
@@ -68,7 +69,7 @@ pre{padding:10px 12px;margin:0 0 8px;overflow-x:auto}pre code{padding:0;backgrou
 @media (max-width:700px){.home{padding:32px 16px 20px}.info{padding:4px 16px 40px}.home .logo{font-size:36px}header.top{padding:14px 16px 0}main.res{padding:16px 16px 60px}}
 `;
 
-const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${SEARCH_LINK}${FONTS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${extraScript}</body></html>`;
+const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${SEARCH_LINK}${FONTS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${extraScript}${FOOTER}</body></html>`;
 
 // Languages in the picker are alphabetical; the list in languages.js puts the common ones first.
 const SORTED = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name));
