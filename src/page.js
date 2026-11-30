@@ -69,7 +69,7 @@ pre{padding:10px 12px;margin:0 0 8px;overflow-x:auto}pre code{padding:0;backgrou
 @media (max-width:700px){.home{padding:32px 16px 20px}.info{padding:4px 16px 40px}.home .logo{font-size:36px}header.top{padding:14px 16px 0}main.res{padding:16px 16px 60px}}
 `;
 
-const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}">${SEARCH_LINK}${FONTS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${extraScript}${FOOTER}</body></html>`;
+const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${extraScript}${FOOTER}</body></html>`;
 
 // Languages in the picker are alphabetical; the list in languages.js puts the common ones first.
 const SORTED = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name));
@@ -130,7 +130,7 @@ const howTo = (origin) => {
   const base = esc(origin);
   return `<section aria-labelledby="h-how"><h2 id="h-how">How to use it</h2><div class="how">
 <div class="card"><h3>Translate from the address bar</h3>
-<p>Add this site to your browser as a search engine: name <code>flisk translate</code>, shortcut <code>tr</code>, URL <code>${base}/?q=%s</code>. In Dia and other Chromium browsers it is under Settings, Search engine, Manage search engines. Firefox offers it from the address bar.</p>
+<p>Add this site to your browser as a search engine: name <code>Flisk Translate</code>, shortcut <code>tr</code>, URL <code>${base}/?q=%s</code>. In Dia and other Chromium browsers it is under Settings, Search engine, Manage search engines. Firefox offers it from the address bar.</p>
 <p>Then type <code>tr</code>, a space, and your text in the address bar. The browser sends only the text, so it is translated into your browser's first language, or English.</p></div>
 <div class="card"><h3>Use the API</h3>
 <p>Public JSON, no key, no cookies.</p>

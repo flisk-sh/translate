@@ -28,7 +28,7 @@ curl 'https://translate.flisk.si/api/languages'
 
 The site publishes an OpenSearch descriptor at `https://translate.flisk.si/opensearch.xml` (search template `https://translate.flisk.si/?q={searchTerms}`), and every page advertises it with a `<link rel="search">` tag.
 
-- **Dia** (and any Chromium browser: Chrome, Edge): open `https://translate.flisk.si`, then go to Settings, Search engine, Manage search engines. The site should appear under "Add search engine", or add it by hand: name `flisk translate`, shortcut `tr`, URL `https://translate.flisk.si/?q=%s`. Then type `tr`, a space, and your text in the address bar.
+- **Dia** (and any Chromium browser: Chrome, Edge): open `https://translate.flisk.si`, then go to Settings, Search engine, Manage search engines. The site should appear under "Add search engine", or add it by hand: name `Flisk Translate`, shortcut `tr`, URL `https://translate.flisk.si/?q=%s`. Then type `tr`, a space, and your text in the address bar.
 - **Firefox**: open the site and use the address bar's "Add search engine" entry, then give it the keyword `tr` in Settings, Search.
 
 The address bar sends only the text, so the translation goes into your browser's first language (from `Accept-Language`), or English.

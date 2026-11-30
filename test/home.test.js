@@ -50,7 +50,7 @@ describe('home: language grid', () => {
   test('without q the home is a 200 page, still with the OpenSearch link, the box and the bar', async () => {
     const { res, html } = await home('/?to=uk');
     expect(res.status).toBe(200);
-    expect(html).toContain('<link rel="search" type="application/opensearchdescription+xml" title="flisk translate" href="/opensearch.xml">');
+    expect(html).toContain('<link rel="search" type="application/opensearchdescription+xml" title="Flisk Translate" href="/opensearch.xml">');
     expect(html).toContain('<textarea name="q"');
     expect(html).toContain('https://flisk.si/assets/bar.js');
   });
@@ -130,7 +130,7 @@ describe('home: how to use it', () => {
   test('three cards: address bar, API, what happens to the text, with the real values', async () => {
     const { html } = await home('/');
     expect(html).toContain('<h3>Translate from the address bar</h3>');
-    expect(html).toContain('<code>flisk translate</code>');
+    expect(html).toContain('<code>Flisk Translate</code>');
     expect(html).toContain('<code>tr</code>');
     expect(html).toContain('<code>https://translate.flisk.si/?q=%s</code>');
     expect(html).toContain('<h3>Use the API</h3>');
