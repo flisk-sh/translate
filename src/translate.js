@@ -4,6 +4,7 @@
 import { LANGUAGES, langName, normalizeLang } from './languages.js';
 
 export const TRANSLATE_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+export const FALLBACK_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
 export const MAX_TEXT = 2000;
 export const CACHE_SECONDS = 24 * 3600;
 const TIMEOUT_MS = 25_000;
@@ -99,12 +100,20 @@ export async function translate({ text, from = '', to }, env = {}, { cache = glo
   }
   if (!env.AI?.run) return fail(503, 'Translation is not available here.');
   let answer;
-  try {
-    const res = await withTimeout(env.AI.run(env.TRANSLATE_MODEL || TRANSLATE_MODEL, { messages: buildMessages(text, from, to), max_tokens: maxTokensFor(text.length), temperature: 0 }), timeoutMs);
-    answer = answerOf(res);
-  } catch (e) {
-    return fail(e?.message === 'timeout' ? 504 : 502, 'The translation model did not answer. Try again in a moment.');
+  const models = [env.TRANSLATE_MODEL || TRANSLATE_MODEL];
+  if (!models.includes(FALLBACK_MODEL)) models.push(FALLBACK_MODEL);
+  let failure;
+  for (const model of models) {
+    try {
+      const res = await withTimeout(env.AI.run(model, { messages: buildMessages(text, from, to), max_tokens: maxTokensFor(text.length), temperature: 0 }), timeoutMs);
+      answer = answerOf(res);
+      break;
+    } catch (e) {
+      failure = e;
+      console.error(`translate: ${model} failed: ${e?.message || e}`);
+    }
   }
+  if (!answer) return fail(failure?.message === 'timeout' ? 504 : 502, 'The translation model did not answer. Try again in a moment.');
   const parsed = parseModelOutput(answer.text);
   if (!parsed.text) return fail(502, 'The translation model returned an empty answer. Try again.');
   const source = from || parsed.lang;
