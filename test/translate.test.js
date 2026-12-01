@@ -184,6 +184,14 @@ describe('parsing the model output', () => {
     expect((await api.json()).error).toContain('empty answer');
   });
 
+  test('when the default model fails the cheaper fallback model answers', async () => {
+    const models = [];
+    const ai = { run: async (model) => { models.push(model); if (model === TRANSLATE_MODEL) throw new Error('gone'); return { response: 'LANG: en\nBonjour' }; } };
+    const r = await call('/api/translate?q=hello&to=fr', { ai });
+    expect(r.status).toBe(200);
+    expect(models).toEqual([TRANSLATE_MODEL, '@cf/meta/llama-3.1-8b-instruct-fast']);
+  });
+
   test('a model that throws is a 502, one that hangs is a 504, no AI binding is a 503', async () => {
     const boom = { run: async () => { throw new Error('quota'); } };
     const r = await call('/?q=hello&to=fr', { ai: boom });
