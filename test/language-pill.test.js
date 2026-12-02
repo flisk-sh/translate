@@ -25,12 +25,19 @@ describe('language pill: the header on every page', () => {
     expect(header(html)).not.toContain('<form');
   });
 
-  test('the result page has the pill in the same header as the logo and the form', async () => {
+  test('the result page has the logo and the pill in the header, and the form after it, not inside it', async () => {
     const { html } = await page('/?q=hello&to=de');
     expect(header(html)).toContain('class="logo"');
     expect(pill(html)).toContain('class="lang-pill"');
     expect(header(html).indexOf('class="logo"')).toBeLessThan(header(html).indexOf('class="lang-pick"'));
-    expect(header(html)).toContain('<form class="tr"');
+    expect(header(html)).not.toContain('<form');
+    expect(header(html)).not.toContain('<select');
+    expect(html.indexOf('<form class="tr"')).toBeGreaterThan(html.indexOf('</header>'));
+  });
+
+  test('the pill comes before the translate button in reading order on the result page', async () => {
+    const { html } = await page('/?q=hello&to=de');
+    expect(html.indexOf('class="lang-pick"')).toBeLessThan(html.indexOf('class="go"'));
   });
 
   test('the pill is a real details/summary with an aria-label, and the old switcher is gone', async () => {
@@ -101,5 +108,46 @@ describe('language pill: never redirects by browser language', () => {
     const { html } = await page('/');
     expect(html).not.toContain('navigator.language');
     expect(html).toContain("e.key==='Escape'");
+  });
+
+  test('Escape closes the menu and returns focus to the summary; a click outside closes it', async () => {
+    const { html } = await page('/');
+    const script = /<script>\(\(\)=>\{document\.querySelectorAll\('\.lang-pick'\)[\s\S]*?<\/script>/.exec(html)?.[0] ?? '';
+    expect(script).toContain("e.key==='Escape'&&d.open");
+    expect(script).toContain('d.open=false');
+    expect(script).toContain('s.focus()');
+    expect(script).toContain('!d.contains(e.target)');
+  });
+
+  test('the summary is the focusable, named control of the pill', async () => {
+    const { html } = await page('/?q=hello&to=de');
+    expect(pill(html)).toContain('<summary class="lang-pill" aria-label="Language">');
+    expect(pill(html)).not.toContain('tabindex');
+  });
+});
+
+describe('language pill: the header stays on one line at every width', () => {
+  const css = async () => {
+    const html = await (await page('/')).html;
+    return /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '';
+  };
+
+  test('the logo and pill row never wraps, and the pill never shrinks or wraps its label', async () => {
+    const c = await css();
+    expect(c).toMatch(/header\.top \.bar\{display:flex;flex-wrap:nowrap;/);
+    expect(c).toMatch(/\.lang-pick\{position:relative;flex:none;/);
+    expect(c).toMatch(/\.lang-pill\{[^}]*white-space:nowrap/);
+  });
+
+  test('the header holds no form and no order rules, so the pill cannot drop below the form', async () => {
+    const c = await css();
+    expect(c).not.toMatch(/(^|[;{}])order:\s*\d/);
+    expect(c).not.toContain('header.top form');
+  });
+
+  test('on phones the logo shrinks instead of pushing the pill off the bar', async () => {
+    const c = await css();
+    expect(c).toMatch(/@media \(max-width:420px\)\{header\.top \.bar>\.logo\{font-size:18px\}/);
+    expect(c).toMatch(/header\.top \.bar>\.logo\{[^}]*min-width:0/);
   });
 });

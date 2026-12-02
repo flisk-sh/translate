@@ -28,10 +28,13 @@ a{color:#0f766e;text-decoration:none}a:hover{text-decoration:underline}
 .home{display:flex;flex-direction:column;align-items:center;padding:56px 24px 28px}
 .home .logo{font-size:44px;margin-bottom:12px}.home form{width:min(680px,100%)}
 .home .lede{margin:0 0 24px;color:#4d5156;text-align:center}
-header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 24px 0}header.top>.logo{flex:none}
-header.top form{flex:1 1 100%;order:1;max-width:760px;min-width:0}
-.lang-pick{position:relative;order:0;margin-left:auto;flex:none}
-@media (min-width:721px){header.top form{flex:1 1 0;min-width:280px}.lang-pick{order:2}}
+header.top{padding:18px 24px 0}
+/* The header row is one line at every width: the logo may shrink, the pill never does. The form is not in the header. */
+header.top .bar{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-width:0}
+header.top .bar>.logo{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+.lang-pick{position:relative;flex:none;margin-left:auto}
+main.res>form.tr{max-width:760px}
+@media (max-width:420px){header.top .bar>.logo{font-size:18px}header.top .bar>.logo svg{width:28px;height:28px}}
 .lang-pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:1px solid #dadce0;border-radius:999px;background:#f8f9fa;color:#3c4043;font:inherit;font-size:14px;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;list-style:none}
 .lang-pill::-webkit-details-marker{display:none}.lang-pill svg{flex:none;stroke-width:1.5}
 .lang-pill:hover,.lang-pick[open] .lang-pill{background:#f1f3f4;border-color:#9aa0a6}
@@ -178,7 +181,7 @@ const howTo = (origin) => {
 export const homePage = ({ to, error = '', origin = 'https://translate.flisk.si' }) =>
   shell(
     'translate.flisk.si: translate text in the address bar',
-    `<header class="top">${langPicker(to, (c) => `/?to=${c}`)}</header><div class="home">${logo}<p class="lede">Translate text into ${LANGUAGES.length} languages. The source language is detected for you. No account.</p>${error ? `<p class="err" role="alert"><b>${esc(error)}</b></p>` : ''}${form({ text: '', from: '', to, autofocus: true })}</div>
+    `<header class="top"><div class="bar">${langPicker(to, (c) => `/?to=${c}`)}</div></header><div class="home">${logo}<p class="lede">Translate text into ${LANGUAGES.length} languages. The source language is detected for you. No account.</p>${error ? `<p class="err" role="alert"><b>${esc(error)}</b></p>` : ''}${form({ text: '', from: '', to, autofocus: true })}</div>
 <main class="info">${languageGrid(to)}${phrasebook(to)}${howTo(origin)}</main>`,
     HOME_SCRIPT,
   );
@@ -205,6 +208,6 @@ ${truncated ? '<p class="note">Your text was longer than 2000 characters, so onl
 <p class="to">Translate into: ${links}</p>`;
   return shell(
     `${text.replace(/\s+/g, ' ').slice(0, 60)}: translate`,
-    `<header class="top">${logo}${langPicker(to, (c) => targetUrl(text, from, c))}${form({ text, from, to, detected: src, hasResult: !error })}</header><main class="res">${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
+    `<header class="top"><div class="bar">${logo}${langPicker(to, (c) => targetUrl(text, from, c))}</div></header><main class="res">${form({ text, from, to, detected: src, hasResult: !error })}${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
   );
 }
