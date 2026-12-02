@@ -13,6 +13,7 @@ export const ICON = {
   translate: (s) => svg(ARROWS, s),
   swap: (s) => svg('<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>', s),
   copy: (s) => svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', s),
+  globe: (s) => svg('<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5c-2.6-2.7-3.9-5.9-3.9-9.5s1.3-6.8 3.9-9.5z"/>', s),
 };
 
 const FONTS = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">';
@@ -27,7 +28,19 @@ a{color:#0f766e;text-decoration:none}a:hover{text-decoration:underline}
 .home{display:flex;flex-direction:column;align-items:center;padding:56px 24px 28px}
 .home .logo{font-size:44px;margin-bottom:12px}.home form{width:min(680px,100%)}
 .home .lede{margin:0 0 24px;color:#4d5156;text-align:center}
-header.top{display:flex;align-items:flex-start;gap:20px;padding:18px 24px 0;flex-wrap:wrap}header.top form{flex:1;max-width:760px;min-width:280px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 24px 0}header.top>.logo{flex:none}
+header.top form{flex:1 1 100%;order:1;max-width:760px;min-width:0}
+.lang-pick{position:relative;order:0;margin-left:auto;flex:none}
+@media (min-width:721px){header.top form{flex:1 1 0;min-width:280px}.lang-pick{order:2}}
+.lang-pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:1px solid #dadce0;border-radius:999px;background:#f8f9fa;color:#3c4043;font:inherit;font-size:14px;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;list-style:none}
+.lang-pill::-webkit-details-marker{display:none}.lang-pill svg{flex:none;stroke-width:1.5}
+.lang-pill:hover,.lang-pick[open] .lang-pill{background:#f1f3f4;border-color:#9aa0a6}
+.lang-pill:focus-visible,.lang-menu a:focus-visible{outline:2px solid #0d9488;outline-offset:2px}
+.lang-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:max-content;min-width:12rem;max-width:calc(100vw - 32px);max-height:min(70vh,520px);overflow:auto;padding:6px;border:1px solid #dadce0;border-radius:12px;background:#fff;box-shadow:0 6px 24px rgba(32,33,36,.16)}
+.lang-menu ul{list-style:none;margin:0;padding:0}
+.lang-menu a{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 10px;border-radius:8px;color:#1f2328;white-space:nowrap}
+.lang-menu a:hover{background:#f1f3f4;text-decoration:none}
+.lang-menu a[aria-current="true"]{color:#0f766e;font-weight:600}.lang-menu a[aria-current="true"]::after{content:"\\2713"}
 form.tr .pick{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 form.tr select{flex:1;min-width:0;height:40px;border:1px solid #dfe1e5;border-radius:20px;padding:0 14px;font:inherit;background:#fff;color:inherit}
 .ib{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#5f6368;cursor:pointer;flex:none}
@@ -71,13 +84,22 @@ pre{padding:10px 12px;margin:0 0 8px;overflow-x:auto}pre code{padding:0;backgrou
 
 const ANALYTICS = '<script defer data-domain="translate.flisk.si" src="https://flisk.sh/a.js"></script>';
 
-const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${extraScript}${FOOTER}</body></html>`;
+const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${LANG_SCRIPT}${extraScript}${FOOTER}</body></html>`;
 
 // Languages in the picker are alphabetical; the list in languages.js puts the common ones first.
 const SORTED = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name));
 const options = (selected) => SORTED.map((l) => `<option value="${esc(l.code)}"${l.code === selected ? ' selected' : ''}>${esc(l.name)} (${esc(l.code)})</option>`).join('');
 
 const logo = `<a class="logo" href="/">${ICON.translate(40)}<b>translate<span>.</span>flisk</b></a>`;
+
+// The language pill in the header: a globe and the current target (EN, DE, ...; the native name for zh, ja, ko).
+// It opens one row per language we serve, in its own name, English first. A row goes to the same page in that language:
+// on a result, the same text into it (hrefFor); on the home, the home page with that target.
+const CJK = new Set(['zh', 'ja', 'ko']);
+const shortLabel = (code) => (CJK.has(code) ? LANGUAGES.find((l) => l.code === code).native : code.toUpperCase());
+const langPicker = (to, hrefFor) =>
+  `<details class="lang-pick"><summary class="lang-pill" aria-label="Language">${ICON.globe(16)}<span class="lang-label" lang="${esc(to)}">${esc(shortLabel(to))}</span></summary>
+<div class="lang-menu"><ul>${LANGUAGES.map((l) => `<li><a href="${esc(hrefFor(l.code))}" hreflang="${esc(l.code)}" lang="${esc(l.code)}" data-short="${esc(shortLabel(l.code))}"${l.code === to ? ' aria-current="true"' : ''}>${esc(l.native)}</a></li>`).join('')}</ul></div></details>`;
 
 // `result` (translated text) and `detected` let the swap button turn the answer into the next input.
 function form({ text, from, to, detected = '', hasResult = false, autofocus = false }) {
@@ -97,10 +119,18 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',a
 document.querySelectorAll('[data-focus]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();to.focus()}));
 })()</script>`;
 
-// Home page only: picking a language (a grid link or the select) updates the selection, the phrase links and the
-// address in place. Without JavaScript the grid links are plain /?to=<code> links and do the same with a reload.
+// Every page: the language pill closes on Escape (focus goes back to it) and on a click outside it.
+const LANG_SCRIPT = `<script>(()=>{document.querySelectorAll('.lang-pick').forEach(d=>{const s=d.querySelector('summary');
+d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){d.open=false;s.focus()}});
+document.addEventListener('click',e=>{if(d.open&&!d.contains(e.target))d.open=false});
+})})()</script>`;
+
+// Home page only: picking a language (a grid link or the select) updates the selection, the phrase links, the
+// language pill and the address in place. Without JavaScript the grid links are plain /?to=<code> links and do the same with a reload.
 const HOME_SCRIPT = `<script>(()=>{const g=document.querySelector('[data-grid]'),pb=document.querySelector('[data-phrases]'),to=document.getElementById('to');if(!g||!to)return;
+const pk=document.querySelector('.lang-pick');
 const set=c=>{to.value=c;pb.dataset.to=c;
+if(pk){const lab=pk.querySelector('.lang-label');pk.querySelectorAll('.lang-menu a').forEach(a=>{if(a.hreflang===c){lab.textContent=a.dataset.short;lab.lang=c;a.setAttribute('aria-current','true')}else a.removeAttribute('aria-current')})}
 g.querySelectorAll('[data-lang]').forEach(a=>{if(a.dataset.lang===c)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
 pb.querySelectorAll('[data-q]').forEach(a=>{if(c==='en')a.removeAttribute('href');else a.setAttribute('href','/?q='+encodeURIComponent(a.dataset.q)+'&to='+c)});
 try{history.replaceState(null,'','/?to='+c)}catch(e){}};
@@ -148,7 +178,7 @@ const howTo = (origin) => {
 export const homePage = ({ to, error = '', origin = 'https://translate.flisk.si' }) =>
   shell(
     'translate.flisk.si: translate text in the address bar',
-    `<div class="home">${logo}<p class="lede">Translate text into ${LANGUAGES.length} languages. The source language is detected for you. No account.</p>${error ? `<p class="err" role="alert"><b>${esc(error)}</b></p>` : ''}${form({ text: '', from: '', to, autofocus: true })}</div>
+    `<header class="top">${langPicker(to, (c) => `/?to=${c}`)}</header><div class="home">${logo}<p class="lede">Translate text into ${LANGUAGES.length} languages. The source language is detected for you. No account.</p>${error ? `<p class="err" role="alert"><b>${esc(error)}</b></p>` : ''}${form({ text: '', from: '', to, autofocus: true })}</div>
 <main class="info">${languageGrid(to)}${phrasebook(to)}${howTo(origin)}</main>`,
     HOME_SCRIPT,
   );
@@ -175,6 +205,6 @@ ${truncated ? '<p class="note">Your text was longer than 2000 characters, so onl
 <p class="to">Translate into: ${links}</p>`;
   return shell(
     `${text.replace(/\s+/g, ' ').slice(0, 60)}: translate`,
-    `<header class="top">${logo}${form({ text, from, to, detected: src, hasResult: !error })}</header><main class="res">${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
+    `<header class="top">${logo}${langPicker(to, (c) => targetUrl(text, from, c))}${form({ text, from, to, detected: src, hasResult: !error })}</header><main class="res">${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
   );
 }

@@ -346,7 +346,7 @@ describe('the result page', () => {
     expect(html).toContain('<p class="tx" id="out" lang="en" dir="auto">Good day</p>');
     expect(html).toContain('href="#to"'); // change target language
     expect(html).toContain('href="/?q=Dober%20dan&amp;to=uk"'); // one-click targets keep the text
-    expect(html).not.toContain('href="/?q=Dober%20dan&amp;to=en"'); // but not the current one
+    expect(html.split('<p class="to">')[1]).not.toContain('href="/?q=Dober%20dan&amp;to=en"'); // but not the current one (the header pill marks it instead)
     expect(html).toContain('data-copy');
     expect(html).toContain('data-swap');
     expect(html).toContain('<option value="en" selected>');
@@ -379,7 +379,7 @@ describe('the result page', () => {
     expect(html).toContain('&lt;script&gt;alert(4)&lt;/script&gt;');
     const title = /<title>(.*?)<\/title>/.exec(html)[1];
     expect(title).not.toContain('<');
-    expect(Array.from(html.matchAll(/<script/g))).toHaveLength(4); // analytics, the bar, the footer and our own inline script, nothing from the data
+    expect(Array.from(html.matchAll(/<script/g))).toHaveLength(5); // analytics, the bar, the footer and our two inline scripts (the page and the language pill), nothing from the data
   });
 });
 
