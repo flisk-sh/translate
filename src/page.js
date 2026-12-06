@@ -38,12 +38,13 @@ main.res>form.tr{max-width:760px}
 .lang-pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:1px solid #dadce0;border-radius:999px;background:#f8f9fa;color:#3c4043;font:inherit;font-size:14px;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;list-style:none}
 .lang-pill::-webkit-details-marker{display:none}.lang-pill svg{flex:none;stroke-width:1.5}
 .lang-pill:hover,.lang-pick[open] .lang-pill{background:#f1f3f4;border-color:#9aa0a6}
-.lang-pill:focus-visible,.lang-menu a:focus-visible{outline:2px solid #0d9488;outline-offset:2px}
+.lang-pill:focus-visible,.lang-menu :is(a,button):focus-visible{outline:2px solid #0d9488;outline-offset:2px}
 .lang-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:max-content;min-width:12rem;max-width:calc(100vw - 32px);max-height:min(70vh,520px);overflow:auto;padding:6px;border:1px solid #dadce0;border-radius:12px;background:#fff;box-shadow:0 6px 24px rgba(32,33,36,.16)}
 .lang-menu ul{list-style:none;margin:0;padding:0}
-.lang-menu a{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 10px;border-radius:8px;color:#1f2328;white-space:nowrap}
-.lang-menu a:hover{background:#f1f3f4;text-decoration:none}
-.lang-menu a[aria-current="true"]{color:#0f766e;font-weight:600}.lang-menu a[aria-current="true"]::after{content:"\\2713"}
+.lang-menu :is(a,button){display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 10px;border-radius:8px;color:#1f2328;white-space:nowrap}
+.lang-menu button{width:100%;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer}
+.lang-menu :is(a,button):hover{background:#f1f3f4;text-decoration:none}
+.lang-menu [aria-current="true"]{color:#0f766e;font-weight:600}.lang-menu [aria-current="true"]::after{content:"\\2713"}
 form.tr .pick{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 form.tr select{flex:1;min-width:0;height:40px;border:1px solid #dfe1e5;border-radius:20px;padding:0 14px;font:inherit;background:#fff;color:inherit}
 .ib{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#5f6368;cursor:pointer;flex:none}
@@ -100,9 +101,19 @@ const logo = `<a class="logo" href="/">${ICON.translate(40)}<b>translate<span>.<
 // on a result, the same text into it (hrefFor); on the home, the home page with that target.
 const CJK = new Set(['zh', 'ja', 'ko']);
 const shortLabel = (code) => (CJK.has(code) ? LANGUAGES.find((l) => l.code === code).native : code.toUpperCase());
-const langPicker = (to, hrefFor) =>
-  `<details class="lang-pick"><summary class="lang-pill" aria-label="Language">${ICON.globe(16)}<span class="lang-label" lang="${esc(to)}">${esc(shortLabel(to))}</span></summary>
-<div class="lang-menu"><ul>${LANGUAGES.map((l) => `<li><a href="${esc(hrefFor(l.code))}" hreflang="${esc(l.code)}" lang="${esc(l.code)}" data-short="${esc(shortLabel(l.code))}"${l.code === to ? ' aria-current="true"' : ''}>${esc(l.native)}</a></li>`).join('')}</ul></div></details>`;
+const langPicker = (to, hrefFor) => {
+  const rows = LANGUAGES.map((language) => {
+    const code = esc(language.code), name = esc(language.native);
+    const current = language.code === to ? ' aria-current="true"' : '';
+    // A shared form keeps one copy of the original query for all the long-result options.
+    const option = hrefFor
+      ? `<a href="${esc(hrefFor(language.code))}" hreflang="${code}" lang="${code}" data-short="${esc(shortLabel(language.code))}"${current}>${name}</a>`
+      : `<button type="submit" form="translation-target" name="to" value="${code}" lang="${code}"${current}>${name}</button>`;
+    return `<li>${option}</li>`;
+  }).join('');
+  return `<details class="lang-pick"><summary class="lang-pill" aria-label="Language">${ICON.globe(16)}<span class="lang-label" lang="${esc(to)}">${esc(shortLabel(to))}</span></summary>
+<div class="lang-menu"><ul>${rows}</ul></div></details>`;
+};
 
 // `result` (translated text) and `detected` let the swap button turn the answer into the next input.
 function form({ text, from, to, detected = '', hasResult = false, autofocus = false }) {
@@ -196,7 +207,9 @@ export function resultPage({ text, from, to, translation = '', detected = '', tr
   const src = from || detected;
   const srcLabel = src ? `${esc(langName(src) || src.toUpperCase())} (${esc(src)})` : 'unknown language';
   const kind = from ? 'From' : 'Detected';
-  const links = text.length <= 300 && encodeURIComponent(text).length <= MAX_QUICK_URL ? QUICK.filter((c) => c !== to).map((c) => `<a href="${esc(targetUrl(text, from, c))}">${esc(langName(c))}</a>`).join('') : '';
+  const canLink = text.length <= 300 && encodeURIComponent(text).length <= MAX_QUICK_URL;
+  const links = canLink ? QUICK.filter((c) => c !== to).map((c) => `<a href="${esc(targetUrl(text, from, c))}">${esc(langName(c))}</a>`).join('') : '';
+  const targetForm = canLink ? '' : `<form id="translation-target" action="/" method="get" hidden><input type="hidden" name="q" value="${esc(text)}">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}</form>`;
   const body = error
     ? `<div class="err" role="alert"><b>${esc(error)}</b>Your text is still in the box above. <a href="${esc(targetUrl(text, from, to))}">Try again</a>.</div>`
     : `<section class="out" aria-live="polite">
@@ -205,9 +218,9 @@ export function resultPage({ text, from, to, translation = '', detected = '', tr
 <div class="acts"><button class="btn" type="button" data-copy>${ICON.copy(16)}<span>Copy</span></button><a class="btn" href="#to" data-focus>Change target language</a></div>
 ${truncated ? '<p class="note">Your text was longer than 2000 characters, so only the first 2000 were translated.</p>' : ''}
 </section>
-<p class="to">Translate into: ${links}</p>`;
+${links ? `<p class="to">Translate into: ${links}</p>` : ''}`;
   return shell(
     `${text.replace(/\s+/g, ' ').slice(0, 60)}: translate`,
-    `<header class="top"><div class="bar">${logo}${langPicker(to, (c) => targetUrl(text, from, c))}</div></header><main class="res">${form({ text, from, to, detected: src, hasResult: !error })}${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
+    `<header class="top"><div class="bar">${logo}${langPicker(to, canLink ? (c) => targetUrl(text, from, c) : null)}</div></header><main class="res">${form({ text, from, to, detected: src, hasResult: !error })}${targetForm}${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
   );
 }
