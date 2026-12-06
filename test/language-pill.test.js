@@ -74,6 +74,20 @@ describe('language pill: rows are exactly this site\'s languages', () => {
     expect(auto.find((x) => x.code === 'es').href).toBe('/?q=hello&to=es');
   });
 
+
+  test('a long result shares one form instead of repeating the query for every language', async () => {
+    const text = '日本語の例文です。'.repeat(143) + '終わり';
+    const q = encodeURIComponent(text);
+    const { html } = await page(`/?q=${q}&from=ja&to=en`);
+    expect(new TextEncoder().encode(pill(html)).byteLength).toBeLessThan(12_000);
+    expect(pill(html)).not.toContain(q);
+    expect(pill(html).match(/form="translation-target"/g)).toHaveLength(LANGUAGES.length);
+    expect(pill(html)).toContain('<button type="submit" form="translation-target" name="to" value="fr" lang="fr">');
+    expect(html).toContain('<form id="translation-target" action="/" method="get" hidden>');
+    expect(html).toContain(`<input type="hidden" name="q" value="${text}">`);
+    expect(html).toContain('<input type="hidden" name="from" value="ja">');
+  });
+
   test('the current language is marked with aria-current and only that one', async () => {
     for (const [path, code] of [['/?to=uk', 'uk'], ['/?q=hello&to=ja', 'ja'], ['/?to=en', 'en']]) {
       const cur = rows((await page(path)).html).filter((x) => x.current);
