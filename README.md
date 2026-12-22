@@ -39,4 +39,4 @@ bun run dev        # http://localhost:8801, a local stand-in answers instead of 
 bun run check      # wrangler dry-run bundle
 ```
 
-The icon is at `/icon-512.png` and `/icon-16.png` (regenerate both with `bun scripts/make-icon.js`).
+The icon is at `/icon-512.png` and `/icon-16.png` (delivered from flisk-sh/flisk-emoji as `src/icon.js` and `src/icon-512.js`: change the drawing there).
