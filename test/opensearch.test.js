@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { openSearchXml, SEARCH_LINK, OPENSEARCH_TYPE } from '../src/opensearch.js';
 import { call, fakeAI } from './helpers.js';
+import { ICON_SVG } from '../src/icon.js';
 
 describe('OpenSearch descriptor', () => {
   test('/opensearch.xml is served as an OpenSearch description with the search template', async () => {
@@ -39,7 +40,7 @@ describe('OpenSearch descriptor', () => {
       expect(view.getUint32(20)).toBe(512);
     }
     const svg = await (await call('/icon.svg')).text();
-    expect(svg).toContain('#0d9488');
+    expect(svg).toBe(ICON_SVG);
   });
 
   test('HEAD answers with the headers and no body', async () => {

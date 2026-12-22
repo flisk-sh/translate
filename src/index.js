@@ -10,8 +10,8 @@
 import { isLang, fromAcceptLanguage } from './languages.js';
 import { translate, cleanText, languageList } from './translate.js';
 import { homePage, resultPage } from './page.js';
-import { ICON_SVG, ICON_PNG_BASE64 } from './icon.js';
-import { ICON_16_PNG_BASE64 } from './icon-16.js';
+import { ICON_SVG, FAVICON_ICO_BASE64 } from './icon.js';
+import { ICON_512_PNG_BASE64 } from './icon-512.js';
 import { openSearchXml, OPENSEARCH_TYPE } from './opensearch.js';
 
 const selfOrigin = (env) => String(env.PUBLIC_ORIGIN || 'https://translate.flisk.si').replace(/\/+$/, '');
@@ -41,7 +41,17 @@ export const html = (body, { status = 200, cacheSeconds = 0, vary = '' } = {}) =
 export const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...BASE_HEADERS, 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': status === 200 ? 'public, max-age=300' : 'no-store' } });
 
-const png = (b64, head) => new Response(head ? null : Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
+const decode = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+// The 16x16 PNG inside the delivered .ico (its entries are PNG data): Chromium takes only 16x16 for a search engine.
+const icon16 = () => {
+  const ico = decode(FAVICON_ICO_BASE64), view = new DataView(ico.buffer);
+  for (let i = 0; i < view.getUint16(4, true); i++) {
+    const at = 6 + i * 16;
+    if (ico[at] === 16) return ico.slice(view.getUint32(at + 12, true), view.getUint32(at + 12, true) + view.getUint32(at + 8, true));
+  }
+  throw new Error('the icon has no 16x16 image');
+};
+const png = (bytes, head) => new Response(head ? null : bytes, { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
 
 // Reads ?to= and ?from=. Only codes from the list pass: anything else is an error, never a guess.
 // `defaultTo` is used when `to` is absent or empty (a browser's address bar sends only q).
@@ -93,9 +103,9 @@ async function route(request, env, deps) {
       return json({ languages: languageList() });
     case '/icon-512.png':
     case '/favicon.ico': // the PNG: browsers read PNG data at this path
-      return png(ICON_PNG_BASE64, head);
+      return png(decode(ICON_512_PNG_BASE64), head);
     case '/icon-16.png': // the search engine's icon in Dia, Chrome and Edge (they take only 16x16)
-      return png(ICON_16_PNG_BASE64, head);
+      return png(icon16(), head);
     case '/opensearch.xml': // browsers read it to add translate.flisk.si as a search engine (Dia, Chrome, Edge, Firefox)
       return new Response(head ? null : openSearchXml(self), { headers: { ...BASE_HEADERS, 'content-type': OPENSEARCH_TYPE, 'cache-control': 'public, max-age=86400' } });
     case '/icon.svg':
