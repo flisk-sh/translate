@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { LANGUAGES, POPULAR } from '../src/languages.js';
-import { PHRASES, phraseUrl } from '../src/phrases.js';
+import { PHRASES } from '../src/phrases.js';
 import { esc } from '../src/page.js';
 import { call, fakeAI, fakeCache } from './helpers.js';
 
@@ -11,8 +11,8 @@ const home = async (path = '/', opts) => {
   return { res, html: await res.text(), ai, cache };
 };
 const gridLinks = (html) => [...html.matchAll(/<a class="lg" href="([^"]*)" data-lang="([a-z]{2})"( aria-current="true")?>/g)].map((m) => ({ href: m[1], code: m[2], current: !!m[3] }));
-const phraseLinks = (html) => [...html.matchAll(/<a class="ph" data-q="([^"]*)"(?: href="([^"]*)")?>/g)].map((m) => ({ q: m[1], href: m[2] }));
-const unescapeHref = (s) => s.replace(/&amp;/g, '&');
+const phraseButtons = (html) => [...html.matchAll(/<button class="ph" type="submit" name="q" value="([^"]*)"( disabled)?>/g)].map((m) => ({ q: m[1], disabled: !!m[2] }));
+const phraseTarget = (html) => /<form class="pb"[^>]*><input type="hidden" name="to" value="([a-z]{2})">/.exec(html)?.[1];
 
 describe('home: language grid', () => {
   test('every language is listed once, with its native and English name, as a plain /?to= link', async () => {
@@ -80,49 +80,48 @@ describe('home: phrasebook', () => {
     for (const p of all) expect(p.length).toBeLessThan(80);
   });
 
-  test('every phrase is a link that carries the phrase, URL-encoded, and the current target', async () => {
+  test('every phrase is a button in one form that carries the current target', async () => {
     const { html, ai } = await home('/?to=uk');
-    const links = phraseLinks(html);
-    const all = PHRASES.flatMap((c) => c.items);
-    expect(links.length).toBe(all.length);
-    for (const [i, l] of links.entries()) {
-      const href = unescapeHref(l.href);
-      expect(href).toBe(`/?q=${encodeURIComponent(all[i])}&to=uk`);
-      expect(new URL(href, 'https://translate.flisk.si').searchParams.get('q')).toBe(all[i]);
-    }
-    expect(html).toContain('href="/?q=Where%20is%20the%20toilet%3F&amp;to=uk"');
+    expect(phraseButtons(html)).toEqual(PHRASES.flatMap((c) => c.items).map((q) => ({ q, disabled: false })));
+    expect(phraseTarget(html)).toBe('uk');
     expect(ai.calls.length).toBe(0);
   });
 
   test('the target follows ?to= and Accept-Language', async () => {
-    const de = await home('/', { headers: { 'accept-language': 'de-AT,de;q=0.9' } });
-    for (const l of phraseLinks(de.html)) expect(l.href.endsWith('&amp;to=de')).toBe(true);
-    const fr = await home('/?to=fr');
-    for (const l of phraseLinks(fr.html)) expect(l.href.endsWith('&amp;to=fr')).toBe(true);
+    expect(phraseTarget((await home('/', { headers: { 'accept-language': 'de-AT,de;q=0.9' } })).html)).toBe('de');
+    expect(phraseTarget((await home('/?to=fr')).html)).toBe('fr');
   });
 
-  test('into English the phrases are not links (nothing to translate) and a hint is shown', async () => {
+  test('into English the phrases are disabled (nothing to translate) and a hint is shown', async () => {
     const { html } = await home('/?to=en');
-    expect(phraseLinks(html).length).toBe(PHRASES.flatMap((c) => c.items).length);
-    expect(phraseLinks(html).every((l) => l.href === undefined)).toBe(true);
+    expect(phraseButtons(html).length).toBe(PHRASES.flatMap((c) => c.items).length);
+    expect(phraseButtons(html).every((b) => b.disabled)).toBe(true);
     expect(html).toContain('data-phrases data-to="en"');
     expect(html).toContain('class="enhint"');
   });
 
-  test('clicking a phrase link translates it: one model call, then the cache answers', async () => {
+  test('sending a phrase translates it: one model call, then the cache answers', async () => {
     const ai = fakeAI('LANG: en\nДе туалет?');
     const cache = fakeCache();
     const { html } = await home('/?to=uk');
-    const href = unescapeHref(phraseLinks(html).find((l) => l.q === 'Where is the toilet?').href);
-    const r1 = await call(href, { ai, cache });
+    const q = phraseButtons(html).find((b) => b.q === 'Where is the toilet?').q;
+    const sent = `/?${new URLSearchParams({ to: phraseTarget(html), q })}`; // what the browser sends for the form
+    const r1 = await call(sent, { ai, cache });
     expect(r1.status).toBe(200);
     expect(await r1.text()).toContain('Де туалет?');
-    await call(href, { ai, cache });
+    await call(sent, { ai, cache });
     expect(ai.calls.length).toBe(1);
   });
+});
 
-  test('phraseUrl encodes the characters that matter in a URL', () => {
-    expect(phraseUrl('A & B? #1, 100%', 'de')).toBe('/?q=A%20%26%20B%3F%20%231%2C%20100%25&to=de');
+// A crawler follows links. On 2026-12-22 one walked phrases times languages from about 900 addresses, each a model call.
+describe('no link translates', () => {
+  test('neither the home page nor a result (short, long or failed) links to ?q=', async () => {
+    const failing = { run: async () => { throw new Error('down'); } };
+    const pages = [await home('/?to=uk'), await home('/?q=hello&to=de'), await home(`/?q=${'a'.repeat(1900)}&to=de`)];
+    const failed = await (await call('/?q=hello&to=de', { ai: failing, cache: fakeCache() })).text();
+    expect(failed).toContain('Try again</button>');
+    for (const html of [...pages.map((p) => p.html), failed]) expect(html).not.toMatch(/<a [^>]*href="[^"]*[?;&]q=/);
   });
 });
 

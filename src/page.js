@@ -2,7 +2,7 @@
 // Everything that comes from the request (the text, the language codes) goes through esc() before it is printed.
 import { SEARCH_LINK } from './opensearch.js';
 import { LANGUAGES, POPULAR, langName } from './languages.js';
-import { PHRASES, phraseUrl } from './phrases.js';
+import { PHRASES } from './phrases.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -62,7 +62,9 @@ main.res{padding:20px 24px 60px;max-width:812px}
 .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid #dadce0;border-radius:17px;background:#fff;color:#3c4043;font:inherit;font-size:14px;cursor:pointer}.btn:hover{background:#f8f9fa;text-decoration:none}
 .note{color:#9a6700;font-size:13px;margin:12px 0 0}
-.to{margin:18px 0 0;font-size:14px;color:#4d5156}.to a{display:inline-block;margin:0 10px 4px 0}
+.to{margin:18px 0 0;font-size:14px;color:#4d5156}.to button{margin:0 10px 4px 0}
+.lk{display:inline;padding:0;border:0;background:none;color:#0f766e;font:inherit;text-align:start;cursor:pointer}.lk:hover{text-decoration:underline}
+:is(.lk,.ph):focus-visible{outline:2px solid #0d9488;outline-offset:2px}
 .err{border:1px solid #f1c4c0;background:#fdf3f2;color:#8a1c14;border-radius:14px;padding:14px 18px}.err b{display:block}
 .legal{color:#70757a;font-size:13px;margin:22px 0 0}
 .info{width:min(1040px,100%);margin:0 auto;padding:8px 24px 56px}
@@ -76,8 +78,8 @@ main.res{padding:20px 24px 60px;max-width:812px}
 .pb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:12px}
 .pb-cat{border:1px solid #dadce0;border-radius:14px;padding:14px 16px}.pb-cat h3{margin:0 0 8px}
 .pb-cat ul{list-style:none;margin:0;padding:0}.pb-cat li{margin:0}
-.ph{display:block;padding:5px 0;color:#1f2328;border-bottom:1px solid #f1f3f4}.pb-cat li:last-child .ph{border-bottom:0}
-a.ph{color:#0f766e}.pb .enhint{display:none;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fff8e5;color:#7a5a00;font-size:14px}.pb[data-to=en] .enhint{display:block}
+.ph{display:block;width:100%;padding:5px 0;border:0;border-bottom:1px solid #f1f3f4;background:none;color:#0f766e;font:inherit;text-align:start;cursor:pointer}.ph:hover{text-decoration:underline}.ph:disabled{color:#1f2328;cursor:default;text-decoration:none}.pb-cat li:last-child .ph{border-bottom:0}
+.pb .enhint{display:none;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fff8e5;color:#7a5a00;font-size:14px}.pb[data-to=en] .enhint{display:block}
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:12px}
 .how .card{border:1px solid #dadce0;border-radius:14px;padding:14px 16px}.how h3{margin:0 0 8px;text-transform:none;letter-spacing:0;font-size:16px;color:#1f2328}
 .how p{margin:0 0 8px;font-size:14px;color:#3c4043}.how p:last-child{margin-bottom:0}
@@ -98,14 +100,15 @@ const logo = `<a class="logo" href="/">${ICON.translate(40)}<b>translate<span>.<
 
 // The language pill in the header: a globe and the current target (EN, DE, ...; the native name for zh, ja, ko).
 // It opens one row per language we serve, in its own name, English first. A row goes to the same page in that language:
-// on a result, the same text into it (hrefFor); on the home, the home page with that target.
+// on the home, a link to the home page with that target (hrefFor); on a result, a button that sends the same text again.
+// Anything that translates is a button, never a link: a crawler follows links, and phrases times languages has no end.
 const CJK = new Set(['zh', 'ja', 'ko']);
 const shortLabel = (code) => (CJK.has(code) ? LANGUAGES.find((l) => l.code === code).native : code.toUpperCase());
 const langPicker = (to, hrefFor) => {
   const rows = LANGUAGES.map((language) => {
     const code = esc(language.code), name = esc(language.native);
     const current = language.code === to ? ' aria-current="true"' : '';
-    // A shared form keeps one copy of the original query for all the long-result options.
+    // One hidden form (translation-target) holds the text for all of them.
     const option = hrefFor
       ? `<a href="${esc(hrefFor(language.code))}" hreflang="${code}" lang="${code}" data-short="${esc(shortLabel(language.code))}"${current}>${name}</a>`
       : `<button type="submit" form="translation-target" name="to" value="${code}" lang="${code}"${current}>${name}</button>`;
@@ -139,14 +142,14 @@ d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){d.open=false;s.foc
 document.addEventListener('click',e=>{if(d.open&&!d.contains(e.target))d.open=false});
 })})()</script>`;
 
-// Home page only: picking a language (a grid link or the select) updates the selection, the phrase links, the
+// Home page only: picking a language (a grid link or the select) updates the selection, the phrase buttons, the
 // language pill and the address in place. Without JavaScript the grid links are plain /?to=<code> links and do the same with a reload.
 const HOME_SCRIPT = `<script>(()=>{const g=document.querySelector('[data-grid]'),pb=document.querySelector('[data-phrases]'),to=document.getElementById('to');if(!g||!to)return;
 const pk=document.querySelector('.lang-pick');
 const set=c=>{to.value=c;pb.dataset.to=c;
 if(pk){const lab=pk.querySelector('.lang-label');pk.querySelectorAll('.lang-menu a').forEach(a=>{if(a.hreflang===c){lab.textContent=a.dataset.short;lab.lang=c;a.setAttribute('aria-current','true')}else a.removeAttribute('aria-current')})}
 g.querySelectorAll('[data-lang]').forEach(a=>{if(a.dataset.lang===c)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
-pb.querySelectorAll('[data-q]').forEach(a=>{if(c==='en')a.removeAttribute('href');else a.setAttribute('href','/?q='+encodeURIComponent(a.dataset.q)+'&to='+c)});
+pb.elements.to.value=c;pb.querySelectorAll('.ph').forEach(b=>{b.disabled=c==='en'});
 try{history.replaceState(null,'','/?to='+c)}catch(e){}};
 g.addEventListener('click',e=>{const a=e.target.closest('[data-lang]');if(a){e.preventDefault();set(a.dataset.lang)}});
 to.addEventListener('change',()=>set(to.value));
@@ -164,13 +167,13 @@ const languageGrid = (to) =>
 <div data-grid><h3>Popular</h3><ul class="grid">${POPULAR_LANGS.map((l) => languageLink(l, to)).join('')}</ul>
 <h3>All languages, A to Z</h3><ul class="grid">${OTHER_LANGS.map((l) => languageLink(l, to)).join('')}</ul></div></section>`;
 
-// A phrase is a link to /?q=<phrase>&to=<target>. Into English it is plain text: the phrases are English already, so a
-// click would only spend a model call to return the same words.
-const phraseLink = (phrase, to) => (to === 'en' ? `<a class="ph" data-q="${esc(phrase)}">${esc(phrase)}</a>` : `<a class="ph" data-q="${esc(phrase)}" href="${esc(phraseUrl(phrase, to))}">${esc(phrase)}</a>`);
+// A phrase is a button that sends ?to=<target>&q=<phrase>. Into English it is disabled: the phrases are English already,
+// so a click would only spend a model call to return the same words.
+const phraseButton = (phrase, to) => `<button class="ph" type="submit" name="q" value="${esc(phrase)}"${to === 'en' ? ' disabled' : ''}>${esc(phrase)}</button>`;
 
 const phrasebook = (to) =>
   `<section aria-labelledby="h-pb"><h2 id="h-pb">Phrasebook</h2><p class="sub">Everyday phrases. Click one to translate it into the language selected above. The answer is kept for 24 hours, so it loads fast the next time.</p>
-<div class="pb" data-phrases data-to="${esc(to)}"><p class="enhint">The phrases are in English. Choose another language above to translate them.</p><div class="pb-list">${PHRASES.map((c) => `<div class="pb-cat"><h3 id="pb-${esc(c.id)}">${esc(c.title)}</h3><ul aria-labelledby="pb-${esc(c.id)}">${c.items.map((p) => `<li>${phraseLink(p, to)}</li>`).join('')}</ul></div>`).join('')}</div></div></section>`;
+<form class="pb" action="/" method="get" data-phrases data-to="${esc(to)}"><input type="hidden" name="to" value="${esc(to)}"><p class="enhint">The phrases are in English. Choose another language above to translate them.</p><div class="pb-list">${PHRASES.map((c) => `<div class="pb-cat"><h3 id="pb-${esc(c.id)}">${esc(c.title)}</h3><ul aria-labelledby="pb-${esc(c.id)}">${c.items.map((p) => `<li>${phraseButton(p, to)}</li>`).join('')}</ul></div>`).join('')}</div></form></section>`;
 
 const howTo = (origin) => {
   const base = esc(origin);
@@ -199,28 +202,26 @@ export const homePage = ({ to, error = '', origin = 'https://translate.flisk.si'
 
 // Languages offered as one-click targets under the result (the picker has all of them).
 const QUICK = ['en', 'uk', 'ru', 'de', 'fr', 'es', 'it', 'pl'];
-const MAX_QUICK_URL = 1500;
 
-export const targetUrl = (text, from, to) => `/?q=${encodeURIComponent(text)}${from ? `&from=${from}` : ''}&to=${to}`;
+const targetButton = (to, label) => `<button class="lk" type="submit" form="translation-target" name="to" value="${esc(to)}">${esc(label)}</button>`;
 
 export function resultPage({ text, from, to, translation = '', detected = '', truncated = false, error = '' }) {
   const src = from || detected;
   const srcLabel = src ? `${esc(langName(src) || src.toUpperCase())} (${esc(src)})` : 'unknown language';
   const kind = from ? 'From' : 'Detected';
-  const canLink = text.length <= 300 && encodeURIComponent(text).length <= MAX_QUICK_URL;
-  const links = canLink ? QUICK.filter((c) => c !== to).map((c) => `<a href="${esc(targetUrl(text, from, c))}">${esc(langName(c))}</a>`).join('') : '';
-  const targetForm = canLink ? '' : `<form id="translation-target" action="/" method="get" hidden><input type="hidden" name="q" value="${esc(text)}">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}</form>`;
+  const quick = QUICK.filter((c) => c !== to).map((c) => targetButton(c, langName(c))).join('');
+  const targetForm = `<form id="translation-target" action="/" method="get" hidden><input type="hidden" name="q" value="${esc(text)}">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}</form>`;
   const body = error
-    ? `<div class="err" role="alert"><b>${esc(error)}</b>Your text is still in the box above. <a href="${esc(targetUrl(text, from, to))}">Try again</a>.</div>`
+    ? `<div class="err" role="alert"><b>${esc(error)}</b>Your text is still in the box above. ${targetButton(to, 'Try again')}.</div>`
     : `<section class="out" aria-live="polite">
 <p class="langs">${kind}: <b>${srcLabel}</b> &rarr; <b>${esc(langName(to))} (${esc(to)})</b></p>
 <p class="tx" id="out" lang="${esc(to)}" dir="auto">${esc(translation)}</p>
 <div class="acts"><button class="btn" type="button" data-copy>${ICON.copy(16)}<span>Copy</span></button><a class="btn" href="#to" data-focus>Change target language</a></div>
 ${truncated ? '<p class="note">Your text was longer than 2000 characters, so only the first 2000 were translated.</p>' : ''}
 </section>
-${links ? `<p class="to">Translate into: ${links}</p>` : ''}`;
+<p class="to">Translate into: ${quick}</p>`;
   return shell(
     `${text.replace(/\s+/g, ' ').slice(0, 60)}: translate`,
-    `<header class="top"><div class="bar">${logo}${langPicker(to, canLink ? (c) => targetUrl(text, from, c) : null)}</div></header><main class="res">${form({ text, from, to, detected: src, hasResult: !error })}${targetForm}${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
+    `<header class="top"><div class="bar">${logo}${langPicker(to)}</div></header><main class="res">${form({ text, from, to, detected: src, hasResult: !error })}${targetForm}${body}<p class="legal">Machine translation can make mistakes. Check anything important.</p></main>`,
   );
 }

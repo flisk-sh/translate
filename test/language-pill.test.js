@@ -9,11 +9,11 @@ const page = async (path, opts = {}) => {
 // The header of the page: everything between <header class="top"> and its closing tag.
 const header = (html) => /<header class="top">([\s\S]*?)<\/header>/.exec(html)?.[1] ?? '';
 const pill = (html) => /<details class="lang-pick">[\s\S]*?<\/details>/.exec(header(html))?.[0] ?? '';
-// Each row of the language menu: href, hreflang, lang, current, and the text shown.
+// Each row of the language menu (a link on the home page, a button on a result): href, code, lang, current, and the text shown.
 const rows = (html) =>
-  [...pill(html).matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map((m) => {
+  [...pill(html).matchAll(/<(?:a|button) ([^>]*)>([^<]*)<\/(?:a|button)>/g)].map((m) => {
     const attr = (name) => new RegExp(` ${name}="([^"]*)"`).exec(` ${m[1]}`)?.[1];
-    return { href: attr('href').replaceAll('&amp;', '&'), code: attr('hreflang'), lang: attr('lang'), current: attr('aria-current') === 'true', text: m[2] };
+    return { href: attr('href')?.replaceAll('&amp;', '&'), code: attr('hreflang') ?? attr('value'), lang: attr('lang'), current: attr('aria-current') === 'true', text: m[2] };
   });
 const label = (html) => /<span class="lang-label" lang="[a-z]{2}">([^<]*)<\/span>/.exec(pill(html))?.[1];
 
@@ -66,14 +66,13 @@ describe('language pill: rows are exactly this site\'s languages', () => {
     for (const x of r) expect(x.href).toBe(`/?to=${x.code}`);
   });
 
-  test('on a result a row links to the same text translated into that language, keeping the source', async () => {
-    const r = rows((await page('/?q=hello%20world&from=en&to=de')).html);
-    expect(r.find((x) => x.code === 'fr').href).toBe('/?q=hello%20world&from=en&to=fr');
-    expect(r.find((x) => x.code === 'de').href).toBe('/?q=hello%20world&from=en&to=de');
-    const auto = rows((await page('/?q=hello&to=de')).html);
-    expect(auto.find((x) => x.code === 'es').href).toBe('/?q=hello&to=es');
+  test('on a result a row is a button that sends the same text into that language, keeping the source', async () => {
+    const { html } = await page('/?q=hello%20world&from=en&to=de');
+    expect(rows(html).every((x) => x.href === undefined)).toBe(true);
+    expect(pill(html).match(/form="translation-target" name="to"/g)).toHaveLength(LANGUAGES.length);
+    expect(html).toContain('<form id="translation-target" action="/" method="get" hidden><input type="hidden" name="q" value="hello world"><input type="hidden" name="from" value="en"></form>');
+    expect((await page('/?q=hello&to=de')).html).toContain('hidden><input type="hidden" name="q" value="hello"></form>');
   });
-
 
   test('a long result shares one form instead of repeating the query for every language', async () => {
     const text = '日本語の例文です。'.repeat(143) + '終わり';

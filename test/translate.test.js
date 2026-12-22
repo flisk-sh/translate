@@ -345,8 +345,8 @@ describe('the result page', () => {
     expect(html).toContain('<b>English (en)</b>');
     expect(html).toContain('<p class="tx" id="out" lang="en" dir="auto">Good day</p>');
     expect(html).toContain('href="#to"'); // change target language
-    expect(html).toContain('href="/?q=Dober%20dan&amp;to=uk"'); // one-click targets keep the text
-    expect(html.split('<p class="to">')[1]).not.toContain('href="/?q=Dober%20dan&amp;to=en"'); // but not the current one (the header pill marks it instead)
+    expect(html.split('<p class="to">')[1]).toContain('form="translation-target" name="to" value="uk"'); // one-click targets keep the text
+    expect(html.split('<p class="to">')[1]).not.toContain('name="to" value="en"'); // but not the current one (the header pill marks it instead)
     expect(html).toContain('data-copy');
     expect(html).toContain('data-swap');
     expect(html).toContain('<option value="en" selected>');
