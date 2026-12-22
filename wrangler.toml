@@ -8,6 +8,10 @@ routes = [{ pattern = "translate.flisk.si", custom_domain = true }]
 
 # Workers AI (no key). The free 10,000 neurons a day are shared with the account's other Workers (search.flisk.si,
 # chat.flisk.si): a translation is one non-streaming call with max_tokens sized to the text, and a repeat is a cache hit.
+# Static files are answered by Cloudflare itself and do not count as Worker requests.
+[assets]
+directory = "./public"
+
 [ai]
 binding = "AI"
 
