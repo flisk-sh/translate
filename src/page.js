@@ -16,7 +16,7 @@ export const ICON = {
   globe: (s) => svg('<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5c-2.6-2.7-3.9-5.9-3.9-9.5s1.3-6.8 3.9-9.5z"/>', s),
 };
 
-const FONTS = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">';
+const FONTS = '<link rel="stylesheet" href="/fonts/fonts-b68c9970.css">';
 const BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Translate" data-icon="translate" data-accent="#0d9488" data-text="Translate text into your language, right from the address bar." defer></script>';
 const FOOTER = '<script src="https://flisk.si/assets/footer.js" defer></script>';
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ARROWS}</svg>`)}`;
