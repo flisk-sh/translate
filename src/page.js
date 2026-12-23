@@ -16,15 +16,15 @@ export const ICON = {
   globe: (s) => svg('<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5c-2.6-2.7-3.9-5.9-3.9-9.5s1.3-6.8 3.9-9.5z"/>', s),
 };
 
-const FONTS = '<link rel="stylesheet" href="/fonts/fonts-b68c9970.css">';
+const FONTS = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
 const BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Translate" data-icon="translate" data-accent="#0d9488" data-text="Translate text into your language, right from the address bar." defer></script>';
 const FOOTER = '<script src="https://flisk.si/assets/footer.js" defer></script>';
 const FAVICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ARROWS}</svg>`)}`;
 
 const CSS = `
-*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.5 Geist,system-ui,-apple-system,Segoe UI,sans-serif;color:#1f2328;background:#fff}
+*{box-sizing:border-box}html,body{margin:0}body{font:400 15px/1.5 'Flisk Sans',ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:#1f2328;background:#fff}
 a{color:#0f766e;text-decoration:none}a:hover{text-decoration:underline}
-.logo{font-weight:700;font-size:22px;letter-spacing:-.02em;color:#1f2328;display:inline-flex;align-items:center;gap:6px}.logo b{font-weight:inherit}.logo span{color:#0d9488}.logo svg{color:#0d9488}.logo:hover{text-decoration:none}
+.logo{font-weight:450;font-size:22px;letter-spacing:-.016em;color:#1f2328;display:inline-flex;align-items:center;gap:6px}.logo b{font-weight:inherit}.logo span{color:#0d9488}.logo svg{color:#0d9488}.logo:hover{text-decoration:none}
 .home{display:flex;flex-direction:column;align-items:center;padding:56px 24px 28px}
 .home .logo{font-size:44px;margin-bottom:12px}.home form{width:min(680px,100%)}
 .home .lede{margin:0 0 24px;color:#4d5156;text-align:center}
@@ -53,11 +53,11 @@ form.tr select{flex:1;min-width:0;height:40px;border:1px solid #dfe1e5;border-ra
 .ta:focus-within{box-shadow:0 1px 8px rgba(32,33,36,.2);border-color:transparent}
 .ta textarea{display:block;width:100%;min-height:110px;resize:vertical;border:0;outline:0;font:inherit;font-size:16px;background:transparent;color:inherit}
 form.tr .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
-form.tr .hint{color:#70757a;font-size:13px}
+form.tr .hint{color:#5f6368;font-size:13px}
 .go{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 20px;border:0;border-radius:20px;background:#0d9488;color:#fff;font:inherit;font-weight:600;cursor:pointer}.go:hover{background:#0f766e}
 main.res{padding:20px 24px 60px;max-width:812px}
 .out{border:1px solid #dadce0;border-radius:14px;padding:16px 18px;background:#fff}
-.langs{color:#70757a;font-size:13px;margin:0 0 8px}.langs b{color:#1f2328;font-weight:600}
+.langs{color:#5f6368;font-size:13px;margin:0 0 8px}.langs b{color:#1f2328;font-weight:600}
 .tx{margin:0;font-size:20px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid #dadce0;border-radius:17px;background:#fff;color:#3c4043;font:inherit;font-size:14px;cursor:pointer}.btn:hover{background:#f8f9fa;text-decoration:none}
@@ -66,14 +66,14 @@ main.res{padding:20px 24px 60px;max-width:812px}
 .lk{display:inline;padding:0;border:0;background:none;color:#0f766e;font:inherit;text-align:start;cursor:pointer}.lk:hover{text-decoration:underline}
 :is(.lk,.ph):focus-visible{outline:2px solid #0d9488;outline-offset:2px}
 .err{border:1px solid #f1c4c0;background:#fdf3f2;color:#8a1c14;border-radius:14px;padding:14px 18px}.err b{display:block}
-.legal{color:#70757a;font-size:13px;margin:22px 0 0}
+.legal{color:#5f6368;font-size:13px;margin:22px 0 0}
 .info{width:min(1040px,100%);margin:0 auto;padding:8px 24px 56px}
-.info h2{font-size:20px;letter-spacing:-.01em;margin:36px 0 4px}.info h3{font-size:13px;font-weight:600;color:#70757a;text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
+.info h2{font-size:20px;font-weight:450;letter-spacing:-.016em;margin:36px 0 4px}.info h3{font-size:13px;font-weight:600;color:#5f6368;text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
 .info .sub{margin:0 0 4px;color:#4d5156;font-size:14px}
 .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .lg{display:flex;flex-direction:column;border:1px solid #dadce0;border-radius:12px;padding:8px 12px;color:#1f2328;min-height:54px;justify-content:center}
 .lg:hover{background:#f8f9fa;text-decoration:none;border-color:#0d9488}
-.lg .n{font-weight:600;overflow-wrap:anywhere}.lg .e{font-size:12px;color:#70757a}
+.lg .n{font-weight:600;overflow-wrap:anywhere}.lg .e{font-size:12px;color:#5f6368}
 .lg[aria-current=true]{background:#0d9488;border-color:#0d9488;color:#fff}.lg[aria-current=true] .e{color:#d5f2ee}
 .pb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:12px}
 .pb-cat{border:1px solid #dadce0;border-radius:14px;padding:14px 16px}.pb-cat h3{margin:0 0 8px}
@@ -83,6 +83,7 @@ main.res{padding:20px 24px 60px;max-width:812px}
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:12px}
 .how .card{border:1px solid #dadce0;border-radius:14px;padding:14px 16px}.how h3{margin:0 0 8px;text-transform:none;letter-spacing:0;font-size:16px;color:#1f2328}
 .how p{margin:0 0 8px;font-size:14px;color:#3c4043}.how p:last-child{margin-bottom:0}
+h1,h2{font-weight:450;letter-spacing:-.016em}
 code,pre{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f3f4;border-radius:6px}code{padding:1px 5px;overflow-wrap:anywhere}
 pre{padding:10px 12px;margin:0 0 8px;overflow-x:auto}pre code{padding:0;background:none;overflow-wrap:normal}
 @media (max-width:700px){.home{padding:32px 16px 20px}.info{padding:4px 16px 40px}.home .logo{font-size:36px}header.top{padding:14px 16px 0}main.res{padding:16px 16px 60px}}

@@ -19,8 +19,8 @@ const selfOrigin = (env) => String(env.PUBLIC_ORIGIN || 'https://translate.flisk
 export const csp = () =>
   [
     "default-src 'none'",
-    "style-src 'self' 'unsafe-inline'",
-    'font-src \'self\'',
+    "style-src 'self' 'unsafe-inline' https://flisk.si",
+    'font-src https://raw.githubusercontent.com',
     "script-src 'unsafe-inline' https://flisk.si https://flisk.sh",
     "img-src 'self' data: https://flisk.si",
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",
