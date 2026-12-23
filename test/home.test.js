@@ -175,7 +175,7 @@ describe('home: output, headers and cost', () => {
     expect(html).toContain("'Flisk Sans'");
     expect(html).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com/);
     expect(res.headers.get('content-security-policy')).toContain("style-src 'self' 'unsafe-inline' https://flisk.si");
-    expect(res.headers.get('content-security-policy')).toContain('font-src https://raw.githubusercontent.com');
+    expect(res.headers.get('content-security-policy')).toContain('font-src https://raw.githubusercontent.com https://flisk.si');
   });
 
   test('the page stays light', async () => {
