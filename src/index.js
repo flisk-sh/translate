@@ -20,7 +20,7 @@ export const csp = () =>
   [
     "default-src 'none'",
     "style-src 'self' 'unsafe-inline' https://flisk.si",
-    'font-src https://raw.githubusercontent.com',
+    'font-src https://raw.githubusercontent.com https://flisk.si',
     "script-src 'unsafe-inline' https://flisk.si https://flisk.sh",
     "img-src 'self' data: https://flisk.si",
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",
