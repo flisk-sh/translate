@@ -188,7 +188,7 @@ const howTo = (origin) => {
 <p>It answers <code>{"q":"Dober dan","from":"sl","to":"en","text":"Good day"}</code>. <a href="/api/languages">/api/languages</a> lists the codes.</p></div>
 <div class="card"><h3>What happens to your text</h3>
 <p>It goes to Workers AI (Cloudflare) in one call that detects the language and translates it. A finished translation is kept in the Cache API for 24 hours under a key made from a hash of the text and the languages, so the same text again costs no model call.</p>
-<p>Nothing else is stored by this site: no database, no accounts, no cookies. A text sent as <code>?q=</code> is part of the address, so your browser keeps it in its history.</p></div>
+<p>The site also counts how much of its daily free AI it has used, as one number. Nothing else is stored: no accounts, no cookies. A text sent as <code>?q=</code> is part of the address, so your browser keeps it in its history.</p></div>
 </div></section>`;
 };
 
@@ -206,14 +206,14 @@ const QUICK = ['en', 'uk', 'ru', 'de', 'fr', 'es', 'it', 'pl'];
 
 const targetButton = (to, label) => `<button class="lk" type="submit" form="translation-target" name="to" value="${esc(to)}">${esc(label)}</button>`;
 
-export function resultPage({ text, from, to, translation = '', detected = '', truncated = false, error = '' }) {
+export function resultPage({ text, from, to, translation = '', detected = '', truncated = false, error = '', canRetry = true }) {
   const src = from || detected;
   const srcLabel = src ? `${esc(langName(src) || src.toUpperCase())} (${esc(src)})` : 'unknown language';
   const kind = from ? 'From' : 'Detected';
   const quick = QUICK.filter((c) => c !== to).map((c) => targetButton(c, langName(c))).join('');
   const targetForm = `<form id="translation-target" action="/" method="get" hidden><input type="hidden" name="q" value="${esc(text)}">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}</form>`;
   const body = error
-    ? `<div class="err" role="alert"><b>${esc(error)}</b>Your text is still in the box above. ${targetButton(to, 'Try again')}.</div>`
+    ? `<div class="err" role="alert"><b>${esc(error)}</b>Your text is still in the box above.${canRetry ? ` ${targetButton(to, 'Try again')}.` : ''}</div>`
     : `<section class="out" aria-live="polite">
 <p class="langs">${kind}: <b>${srcLabel}</b> &rarr; <b>${esc(langName(to))} (${esc(to)})</b></p>
 <p class="tx" id="out" lang="${esc(to)}" dir="auto">${esc(translation)}</p>

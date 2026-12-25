@@ -2,6 +2,7 @@
 // Cache API so a repeat costs no model call. The free allowance is shared with the account's other Workers
 // (search.flisk.si, chat.flisk.si), so the call asks for as few tokens as the text needs and does not stream.
 import { LANGUAGES, langName, normalizeLang } from './languages.js';
+import { isQuota, sharedAI } from './share.js';
 
 export const TRANSLATE_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 export const FALLBACK_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
@@ -88,7 +89,15 @@ const withTimeout = (p, ms) => {
 
 const fail = (status, error) => ({ ok: false, status, error });
 
-// -> { ok: true, text, from, cached, cut } | { ok: false, status, error }. `from` is the source language: the one asked
+// The free allowance is used up: say so and when it is back. Trying again before that cannot help.
+export function usedUp(now = Date.now()) {
+  const seconds = Math.ceil((86_400_000 - (now % 86_400_000)) / 1000);
+  const hours = Math.round(seconds / 3600);
+  const wait = hours < 1 ? 'in less than an hour' : hours === 1 ? 'in about an hour' : `in about ${hours} hours`;
+  return { ...fail(429, `Today's free translations are used up. New ones start at 00:00 UTC, ${wait}.`), retryAfter: seconds };
+}
+
+// -> { ok: true, text, from, cached, cut } | { ok: false, status, error, retryAfter? }. `from` is the source language: the one asked
 // for, else what the model detected ('' when it could not tell).
 export async function translate({ text, from = '', to }, env = {}, { cache = globalThis.caches?.default, waitUntil = () => {}, timeoutMs = TIMEOUT_MS } = {}) {
   if (!text) return fail(400, 'Type some text to translate.');
@@ -103,14 +112,16 @@ export async function translate({ text, from = '', to }, env = {}, { cache = glo
   const models = [env.TRANSLATE_MODEL || TRANSLATE_MODEL];
   if (!models.includes(FALLBACK_MODEL)) models.push(FALLBACK_MODEL);
   let failure;
+  const ai = sharedAI(env, { waitUntil });
   for (const model of models) {
     try {
-      const res = await withTimeout(env.AI.run(model, { messages: buildMessages(text, from, to), max_tokens: maxTokensFor(text.length), temperature: 0 }), timeoutMs);
+      const res = await withTimeout(ai.run(model, { messages: buildMessages(text, from, to), max_tokens: maxTokensFor(text.length), temperature: 0 }), timeoutMs);
       answer = answerOf(res);
       break;
     } catch (e) {
       failure = e;
       console.error(`translate: ${model} failed: ${e?.message || e}`);
+      if (isQuota(e)) return usedUp(); // the allowance is the account's: the other model would fail the same way
     }
   }
   if (!answer) return fail(failure?.message === 'timeout' ? 504 : 502, 'The translation model did not answer. Try again in a moment.');
