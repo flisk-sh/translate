@@ -1,12 +1,16 @@
 # Privacy
 
-<!-- gel:privacy facts=416fafa0 -->
+<!-- gel:privacy facts=abea7248 -->
 
 This page says what this app stores and who it talks to. GEL wrote it from what the code does, so it only lists what the code shows. Where GEL could not read a fact, the page says so.
 
 ## What is stored
 
-GEL found no database tables, bindings or browser storage keys in the code it can read (SQL files, `CREATE TABLE` statements, `wrangler` bindings, `localStorage`, `sessionStorage` and IndexedDB calls). This does not mean nothing is stored: what the app keeps is unread.
+The database holds these tables and fields:
+
+- `spent`: day, neurons
+
+Durable Object: `AI_SHARE`. It is in use, but GEL could not read what is kept in it.
 
 ## Cookies
 
@@ -34,4 +38,4 @@ GEL found nothing here in the code it can read.
 
 Questions or a request to remove your data: open an issue at https://github.com/flisk-sh/translate/issues.
 
-Last generated: 2026-12-23
+Last generated: 2026-12-25
