@@ -7,3 +7,15 @@ translate.flisk.si: a Cloudflare Worker (`src/index.js`). No database, no secret
 - `wrangler deploy` is the user's call. Never run it without asking.
 - Translations come from Workers AI (the `AI` binding) and are cached 24 hours in the Cache API. The free allowance is shared with search.flisk.si and chat.flisk.si: keep one non-streaming call per text, keep `max_tokens` sized to the input, and keep the cache in front of it. Tests use a fake AI and a fake cache and never call a live service.
 - The text to translate is untrusted: it goes only inside the `<text>` tags of the prompt (`src/translate.js`), and everything printed on a page goes through `esc()`.
+
+<!-- gel:principles:start -->
+## Flisk principles
+
+These hold for every Flisk repository. This repository's own documents win where they differ.
+
+- Before you change what a person sees, or decide what to build: [product principles](https://github.com/flisk-sh/.github/blob/main/docs/PRODUCT.md) and [design principles](https://github.com/flisk-sh/.github/blob/main/docs/DESIGN.md).
+- Before you add or judge a security measure: the [threat model](https://github.com/flisk-sh/.github/blob/main/docs/SECURITY.md). It says what we accept, too.
+- Before you open a pull request: run `/code-review` on the change and check the result in the running product ([why](https://github.com/flisk-sh/.github/blob/main/docs/adr/0009-claude-reviews-and-the-merge-job-approves.md)).
+
+GEL writes this block. Change it [in flisk-sh/gel](https://github.com/flisk-sh/gel/blob/main/lib/batch/principles.mjs).
+<!-- gel:principles:end -->
