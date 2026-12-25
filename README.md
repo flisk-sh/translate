@@ -1,6 +1,6 @@
 # translate.flisk.si
 
-Translate text from the browser's address bar. About 45 languages, auto-detected source, no account, no keys. A Cloudflare Worker with no database and no dependencies.
+Translate text from the browser's address bar. About 45 languages, auto-detected source, no account, no keys. A Cloudflare Worker with no dependencies.
 
 - Open `https://translate.flisk.si`, type or paste text (up to 2000 characters), pick the target language, press Translate. Or go straight to `https://translate.flisk.si/?q=<text>&to=<code>` (`&from=<code>` is optional, the default is auto-detect).
 - With only `?q=` (what a browser's address bar sends), the target is the first language of your `Accept-Language` header that we offer, else English.
@@ -21,8 +21,12 @@ curl 'https://translate.flisk.si/api/languages'
 ```
 
 - `GET /api/translate?q=&to=&from=`: `to` is required, `from` is optional (auto-detect). `from` in the answer is the detected language, or `null` if it could not be told. `truncated: true` appears when the text was cut to 2000 characters.
-- Errors are JSON `{ "error": "..." }`: `400` for a missing text or an unsupported language code, `502`, `503` or `504` when the model fails or is not available.
+- Errors are JSON `{ "error": "..." }`: `400` for a missing text or an unsupported language code, `429` with a `Retry-After` header when today's free translations are used up (they start again at 00:00 UTC), `502`, `503` or `504` when the model fails or is not available.
 - `GET /api/languages`: the supported languages, `{ code, name }` with ISO 639-1 codes.
+
+## The daily limit
+
+Cloudflare gives the whole Flisk account 10,000 free Workers AI neurons a day, and Search, Chat, Inference and others use the same ones. This site stops at its own share, `AI_SHARE_NEURONS` in `wrangler.toml`, so it cannot use up theirs. `src/share.js` counts about what a call will cost before it runs, and corrects it with the tokens the answer says it used. When the share or the account's allowance is used up, the page says so and when translations are back. Translations already in the cache keep working. The shares of all services: [ADR-0012](https://github.com/flisk-sh/.github/blob/main/docs/adr/0012-each-service-has-a-share-of-the-free-ai.md).
 
 ## Make it a search engine in Dia/Chrome/Edge/Firefox
 

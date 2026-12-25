@@ -6,13 +6,17 @@
 //   GET /icon-16.png        the same icon at 16x16: what Dia, Chrome and Edge show for the search engine
 //   GET /opensearch.xml     the OpenSearch descriptor: a browser can add the site as a search engine
 // A browser's address bar sends only ?q=, so `to` defaults to the first language of Accept-Language we offer, else English.
-// No database, no keys: Workers AI translates, finished translations are cached in the Cache API for 24 hours.
+// No keys: Workers AI translates, finished translations are cached in the Cache API for 24 hours. The one thing kept is
+// how much of its share of the free AI the site used today (share.js).
 import { isLang, fromAcceptLanguage } from './languages.js';
 import { translate, cleanText, languageList } from './translate.js';
+import { AiShare } from './share.js';
 import { homePage, resultPage } from './page.js';
 import { ICON_SVG, FAVICON_ICO_BASE64 } from './icon.js';
 import { ICON_512_PNG_BASE64 } from './icon-512.js';
 import { openSearchXml, OPENSEARCH_TYPE } from './opensearch.js';
+
+export { AiShare };
 
 const selfOrigin = (env) => String(env.PUBLIC_ORIGIN || 'https://translate.flisk.si').replace(/\/+$/, '');
 
@@ -31,15 +35,15 @@ export const csp = () =>
 
 const BASE_HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
 
-export const html = (body, { status = 200, cacheSeconds = 0, vary = '' } = {}) =>
+export const html = (body, { status = 200, cacheSeconds = 0, vary = '', retryAfter = 0 } = {}) =>
   new Response(body, {
     status,
-    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp(), 'cache-control': cacheSeconds ? `public, max-age=${cacheSeconds}` : 'no-store', ...(vary ? { vary } : {}) },
+    headers: { ...BASE_HEADERS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp(), 'cache-control': cacheSeconds ? `public, max-age=${cacheSeconds}` : 'no-store', ...(vary ? { vary } : {}), ...(retryAfter ? { 'retry-after': String(retryAfter) } : {}) },
   });
 
 // Public data and no cookies, so any page may read it.
-export const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { ...BASE_HEADERS, 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': status === 200 ? 'public, max-age=300' : 'no-store' } });
+export const json = (data, status = 200, retryAfter = 0) =>
+  new Response(JSON.stringify(data), { status, headers: { ...BASE_HEADERS, 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': status === 200 ? 'public, max-age=300' : 'no-store', ...(retryAfter ? { 'retry-after': String(retryAfter) } : {}) } });
 
 const decode = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 // The 16x16 PNG inside the delivered .ico (its entries are PNG data): Chromium takes only 16x16 for a search engine.
@@ -85,7 +89,7 @@ async function route(request, env, deps) {
       // A HEAD request asks for headers only: it must not spend a model call.
       if (head) return html('');
       const r = await translate({ text, from: langs.from, to: langs.to }, env, deps);
-      if (!r.ok) return html(resultPage({ text, from: langs.from, to: langs.to, error: r.error }), { status: r.status });
+      if (!r.ok) return html(resultPage({ text, from: langs.from, to: langs.to, error: r.error, canRetry: !r.retryAfter }), { status: r.status, retryAfter: r.retryAfter });
       return html(resultPage({ text, from: langs.from, to: langs.to, translation: r.text, detected: r.from, truncated }));
     }
     case '/api/translate': {
@@ -96,7 +100,7 @@ async function route(request, env, deps) {
       if (!text) return json({ error: 'add ?q= with the text to translate' }, 400);
       if (head) return new Response(null, { headers: json({}).headers });
       const r = await translate({ text, from: langs.from, to: langs.to }, env, deps);
-      if (!r.ok) return json({ error: r.error }, r.status);
+      if (!r.ok) return json({ error: r.error }, r.status, r.retryAfter);
       return json({ q: text, from: r.from || null, to: langs.to, text: r.text, ...(truncated ? { truncated: true } : {}) });
     }
     case '/api/languages':
