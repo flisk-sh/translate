@@ -87,5 +87,7 @@ describe('favicon for the browser search engine list', () => {
   test('the home page declares the 16x16 PNG icon, which Chrome shows next to the engine (it ignores data: icons)', async () => {
     const html = await (await call("/")).text();
     expect(html).toContain('<link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">');
+    expect(html).toContain('<link rel="icon" href="/icon.svg" type="image/svg+xml">');
+    expect(html).not.toContain('data:image/svg+xml');
   });
 });
