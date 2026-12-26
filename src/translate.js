@@ -59,13 +59,26 @@ export function buildMessages(text, from, to) {
 // left them in Cyrillic (live on 2026-12-26: "Добрий вечір, сусіде" became "Dobriy vechir, suside"). Through English it translates.
 const THROUGH_ENGLISH = new Set(['sl', 'hr', 'bs', 'pl']);
 const count = (text, re) => (text.match(re) ?? []).length;
-const mostlyCyrillic = (text) => count(text, /\p{Script=Cyrillic}/gu) * 2 > count(text, /\p{L}/gu);
+const cyrillicPart = (text) => count(text, /\p{Script=Cyrillic}/gu) / (count(text, /\p{L}/gu) || 1);
 // Not from Serbian and Macedonian: they are so close to these languages that the way through English would lose more. Not from English:
 // that is the second step itself.
 export function needsEnglish(text, from, to) {
   if (!THROUGH_ENGLISH.has(to) || ['en', 'sr', 'mk'].includes(from) || /[ђћљњџјѓќѕ]/i.test(text)) return false;
-  return mostlyCyrillic(text);
+  return cyrillicPart(text) > 0.5;
 }
+
+// Did the model only repeat the text? Live, it did that with Ukrainian and Russian that has a grammar mistake: it corrected the
+// mistake and left the text in Cyrillic (2026-12-26, into German).
+// Nearly all letters, because a translation may quote a word: "Sag здравствуйте".
+const IN_CYRILLIC = new Set(['uk', 'ru', 'bg', 'sr', 'mk']);
+const notTranslated = (text, to) => !IN_CYRILLIC.has(to) && cyrillicPart(text) > 0.9;
+
+// Greetings the model gets wrong every time (seen live on 2026-12-26). Only where a sentence starts: inside one the words can be right.
+const GREETINGS = {
+  sl: [[/Dobri (večer|dan)/, 'Dober $1'], [/Dobr[eéo] popoldne/, 'Dober dan']],
+  hr: [[/Dobro veče/, 'Dobra večer']],
+};
+export const fixGreetings = (text, to) => (GREETINGS[to] ?? []).reduce((t, [wrong, right]) => t.replace(new RegExp(`(?<=^|[.!?\\n]\\s*)${wrong.source}(?!\\p{L})`, 'gu'), right), text);
 
 // "LANG: sl\nDober dan" -> { lang: 'sl', text: 'Dober dan' }. Defensive: no LANG line means the whole answer is the
 // translation and the language is unknown; fences, echoed <text> tags and an empty answer are handled.
@@ -118,19 +131,24 @@ export function usedUp(now = Date.now()) {
 // for, else what the model detected ('' when it could not tell).
 export async function translate({ text, from = '', to }, env = {}, { cache = globalThis.caches?.default, waitUntil = () => {}, timeoutMs = TIMEOUT_MS } = {}) {
   if (!text) return fail(400, 'Type some text to translate.');
-  if (needsEnglish(text, from, to)) {
+  const throughEnglish = async () => {
     const deps = { cache, waitUntil, timeoutMs };
     const english = await translate({ text, from, to: 'en' }, env, deps);
     if (!english.ok) return english;
-    if (mostlyCyrillic(english.text)) return fail(502, 'The translation model could not translate this text. Try other words.');
     const last = await translate({ text: english.text, from: 'en', to }, env, deps);
     return last.ok ? { ...last, from: english.from, cached: english.cached && last.cached, cut: english.cut || last.cut } : last;
-  }
+  };
+  if (needsEnglish(text, from, to)) return throughEnglish();
   const key = await cacheKey(text, from, to);
+  const keep = (translation, source) => {
+    if (!cache) return;
+    const kept = new Response(JSON.stringify({ text: translation, from: source }), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_SECONDS}` } });
+    waitUntil(cache.put(key, kept).catch(() => {}));
+  };
   const hit = await cache?.match(key).catch(() => null);
   if (hit) {
     const saved = await hit.json().catch(() => null);
-    if (saved && typeof saved.text === 'string' && saved.text) return { ok: true, text: saved.text, from: String(saved.from || ''), cached: true, cut: false };
+    if (saved && typeof saved.text === 'string' && saved.text && !notTranslated(saved.text, to)) return { ok: true, text: fixGreetings(saved.text, to), from: String(saved.from || ''), cached: true, cut: false };
   }
   if (!env.AI?.run) return fail(503, 'Translation is not available here.');
   let answer;
@@ -152,13 +170,17 @@ export async function translate({ text, from = '', to }, env = {}, { cache = glo
   if (!answer) return fail(failure?.message === 'timeout' ? 504 : 502, 'The translation model did not answer. Try again in a moment.');
   const parsed = parseModelOutput(answer.text, text);
   if (!parsed.text) return fail(502, 'The translation model returned an empty answer. Try again.');
-  const source = from || parsed.lang;
-  // An answer that ran out of tokens is incomplete, and English in Cyrillic is only the text repeated: never keep these.
-  if (!answer.cut && !(to === 'en' && mostlyCyrillic(parsed.text)) && cache) {
-    const keep = new Response(JSON.stringify({ text: parsed.text, from: source }), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_SECONDS}` } });
-    waitUntil(cache.put(key, keep).catch(() => {}));
+  if (notTranslated(parsed.text, to)) {
+    if (from === 'en' || to === 'en') return fail(502, 'The translation model could not translate this text. Try other words.');
+    const r = await throughEnglish();
+    if (r.ok && !r.cut) keep(r.text, r.from);
+    return r;
   }
-  return { ok: true, text: parsed.text, from: source, cached: false, cut: answer.cut };
+  const translation = fixGreetings(parsed.text, to);
+  const source = from || parsed.lang;
+  // An answer that ran out of tokens is incomplete: show it, but never keep it.
+  if (!answer.cut) keep(translation, source);
+  return { ok: true, text: translation, from: source, cached: false, cut: answer.cut };
 }
 
 export const languageList = () => LANGUAGES.map(({ code, name }) => ({ code, name }));
