@@ -5,7 +5,7 @@ import { LANGUAGES, langName, normalizeLang } from './languages.js';
 import { isQuota, sharedAI } from './share.js';
 
 export const TRANSLATE_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-export const FALLBACK_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
+export const FALLBACK_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'; // asked only when the first fails; dearer per word, and it needs no extra tokens to think
 export const MAX_TEXT = 2000;
 export const CACHE_SECONDS = 24 * 3600;
 const TIMEOUT_MS = 25_000;
@@ -55,9 +55,21 @@ export function buildMessages(text, from, to) {
   ];
 }
 
+// From Ukrainian, Russian and the like straight into these languages, the model often only rewrote the words in Latin letters or
+// left them in Cyrillic (live on 2026-12-26: "Добрий вечір, сусіде" became "Dobriy vechir, suside"). Through English it translates.
+const THROUGH_ENGLISH = new Set(['sl', 'hr', 'bs', 'pl']);
+const count = (text, re) => (text.match(re) ?? []).length;
+const mostlyCyrillic = (text) => count(text, /\p{Script=Cyrillic}/gu) * 2 > count(text, /\p{L}/gu);
+// Not from Serbian and Macedonian: they are so close to these languages that the way through English would lose more. Not from English:
+// that is the second step itself.
+export function needsEnglish(text, from, to) {
+  if (!THROUGH_ENGLISH.has(to) || ['en', 'sr', 'mk'].includes(from) || /[ђћљњџјѓќѕ]/i.test(text)) return false;
+  return mostlyCyrillic(text);
+}
+
 // "LANG: sl\nDober dan" -> { lang: 'sl', text: 'Dober dan' }. Defensive: no LANG line means the whole answer is the
 // translation and the language is unknown; fences, echoed <text> tags and an empty answer are handled.
-export function parseModelOutput(raw) {
+export function parseModelOutput(raw, source = '') {
   let s = String(raw ?? '').replace(/<​/g, '<').replace(/\r\n?/g, '\n').trim();
   s = s.replace(/^```[a-z]*[ \t]*\n?/i, '').replace(/\n?```$/, '').trim();
   let lang = '';
@@ -66,6 +78,11 @@ export function parseModelOutput(raw) {
     s = s.slice(m[0].length);
     const code = (m[1] || '').toLowerCase();
     lang = normalizeLang(code) || (/^[a-z]{2,3}$/.test(code) && code !== 'und' ? code : '');
+  }
+  // Sometimes the model first repeats the text and then starts again: "LANG: uk\n<the text>\n\nLANG: de\n<the translation>".
+  if (m && source && s.trimStart().startsWith(source)) {
+    const again = /^\s*LANG:[ \t]*[a-z]{2,3}[ \t]*\n/i.exec(s.trimStart().slice(source.length));
+    if (again) s = s.trimStart().slice(source.length + again[0].length);
   }
   s = s.replace(/^<text>[ \t]*\n?/i, '').replace(/\n?[ \t]*<\/text>$/i, '').trim();
   return { lang, text: s };
@@ -101,6 +118,14 @@ export function usedUp(now = Date.now()) {
 // for, else what the model detected ('' when it could not tell).
 export async function translate({ text, from = '', to }, env = {}, { cache = globalThis.caches?.default, waitUntil = () => {}, timeoutMs = TIMEOUT_MS } = {}) {
   if (!text) return fail(400, 'Type some text to translate.');
+  if (needsEnglish(text, from, to)) {
+    const deps = { cache, waitUntil, timeoutMs };
+    const english = await translate({ text, from, to: 'en' }, env, deps);
+    if (!english.ok) return english;
+    if (mostlyCyrillic(english.text)) return fail(502, 'The translation model could not translate this text. Try other words.');
+    const last = await translate({ text: english.text, from: 'en', to }, env, deps);
+    return last.ok ? { ...last, from: english.from, cached: english.cached && last.cached, cut: english.cut || last.cut } : last;
+  }
   const key = await cacheKey(text, from, to);
   const hit = await cache?.match(key).catch(() => null);
   if (hit) {
@@ -125,11 +150,11 @@ export async function translate({ text, from = '', to }, env = {}, { cache = glo
     }
   }
   if (!answer) return fail(failure?.message === 'timeout' ? 504 : 502, 'The translation model did not answer. Try again in a moment.');
-  const parsed = parseModelOutput(answer.text);
+  const parsed = parseModelOutput(answer.text, text);
   if (!parsed.text) return fail(502, 'The translation model returned an empty answer. Try again.');
   const source = from || parsed.lang;
-  // An answer that ran out of tokens is incomplete: show it, but never keep it.
-  if (!answer.cut && cache) {
+  // An answer that ran out of tokens is incomplete, and English in Cyrillic is only the text repeated: never keep these.
+  if (!answer.cut && !(to === 'en' && mostlyCyrillic(parsed.text)) && cache) {
     const keep = new Response(JSON.stringify({ text: parsed.text, from: source }), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_SECONDS}` } });
     waitUntil(cache.put(key, keep).catch(() => {}));
   }

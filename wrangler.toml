@@ -29,7 +29,7 @@ new_sqlite_classes = ["AiShare"]
 # short translations, or 8 to 10 of 2,000 characters. The parts of all services: ADR-0012 in flisk-sh/.github.
 AI_SHARE_NEURONS = "1200"
 PUBLIC_ORIGIN = "https://translate.flisk.si"
-# TRANSLATE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"   # optional: a cheaper model than the default mistral-small-3.1-24b
+# TRANSLATE_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"   # optional: another model than the default mistral-small-3.1-24b
 
 # Stored logs: errors and console lines, not a record of every request (invocation_logs).
 [observability.logs]
