@@ -1,5 +1,6 @@
 // The pages of translate.flisk.si: the home page and the result page. Server-rendered HTML, no framework, no build step.
 // Everything that comes from the request (the text, the language codes) goes through esc() before it is printed.
+import { ICON_SVG } from './icon.js';
 import { SEARCH_LINK } from './opensearch.js';
 import { LANGUAGES, POPULAR, langName } from './languages.js';
 import { PHRASES } from './phrases.js';
@@ -7,7 +8,7 @@ import { PHRASES } from './phrases.js';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const svg = (d, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-// Two opposing arrows: the same glyph as the product icon.
+// Two opposing arrows: the sign on the Translate button. The product icon is the delivered /icon.svg (src/icon.js).
 const ARROWS = '<path d="M4 8h16M16 4l4 4-4 4"/><path d="M20 16H4M8 12l-4 4 4 4"/>';
 export const ICON = {
   translate: (s) => svg(ARROWS, s),
@@ -19,12 +20,11 @@ export const ICON = {
 const FONTS = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
 const BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Translate" data-icon="translate" data-accent="#0d9488" data-text="Translate text into your language, right from the address bar." defer></script>';
 const FOOTER = '<script src="https://flisk.si/assets/footer.js" defer></script>';
-const FAVICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ARROWS}</svg>`)}`;
 
 const CSS = `
 *{box-sizing:border-box}html,body{margin:0}body{font:400 15px/1.5 'Flisk Sans',ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:#1f2328;background:#fff}
 a{color:#0f766e;text-decoration:none}a:hover{text-decoration:underline}
-.logo{font-weight:450;font-size:22px;letter-spacing:-.016em;color:#1f2328;display:inline-flex;align-items:center;gap:6px}.logo b{font-weight:inherit}.logo span{color:#0d9488}.logo svg{color:#0d9488}.logo:hover{text-decoration:none}
+.logo{font-weight:450;font-size:22px;letter-spacing:-.016em;color:#1f2328;display:inline-flex;align-items:center;gap:6px}.logo b{font-weight:inherit}.logo span{color:#0d9488}.logo:hover{text-decoration:none}
 .home{display:flex;flex-direction:column;align-items:center;padding:56px 24px 28px}
 .home .logo{font-size:44px;margin-bottom:12px}.home form{width:min(680px,100%)}
 .home .lede{margin:0 0 24px;color:#4d5156;text-align:center}
@@ -91,13 +91,15 @@ pre{padding:10px 12px;margin:0 0 8px;overflow-x:auto}pre code{padding:0;backgrou
 
 const ANALYTICS = '<script defer data-domain="translate.flisk.si" src="https://flisk.sh/a.js"></script>';
 
-const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="${FAVICON}"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${LANG_SCRIPT}${extraScript}${FOOTER}</body></html>`;
+const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${LANG_SCRIPT}${extraScript}${FOOTER}</body></html>`;
 
 // Languages in the picker are alphabetical; the list in languages.js puts the common ones first.
 const SORTED = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name));
 const options = (selected) => SORTED.map((l) => `<option value="${esc(l.code)}"${l.code === selected ? ' selected' : ''}>${esc(l.name)} (${esc(l.code)})</option>`).join('');
 
-const logo = `<a class="logo" href="/">${ICON.translate(40)}<b>translate<span>.</span>flisk</b></a>`;
+// The product icon, drawn in the page so the logo needs no request. Hidden from screen readers: the name is beside it.
+const LOGO_MARK = ICON_SVG.replace('role="img" aria-label="Translate"', 'width="40" height="40" aria-hidden="true"');
+const logo = `<a class="logo" href="/">${LOGO_MARK}<b>translate<span>.</span>flisk</b></a>`;
 
 // The language pill in the header: a globe and the current target (EN, DE, ...; the native name for zh, ja, ko).
 // It opens one row per language we serve, in its own name, English first. A row goes to the same page in that language:
