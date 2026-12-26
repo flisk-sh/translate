@@ -1,7 +1,7 @@
 // Cyrillic into Slovenian, Croatian, Bosnian and Polish goes through English: straight, the live model only changed the letters.
 // The model here is a stand-in, so these tests hold the route and the parsing, not the quality of a translation.
 import { describe, expect, test } from 'bun:test';
-import { needsEnglish, parseModelOutput } from '../src/translate.js';
+import { fixGreetings, needsEnglish, parseModelOutput } from '../src/translate.js';
 import { call, fakeAI, fakeCache, userMessage } from './helpers.js';
 
 const UK = 'Добрий вечір, сусіде';
@@ -54,4 +54,58 @@ test('an answer that repeats the text before the translation shows only the tran
   const text = 'Я загубив ключі від квартири.';
   expect(parseModelOutput(`LANG: uk\n${text}\n\nLANG: de\nIch habe die Wohnungsschlüssel verloren.`, text)).toEqual({ lang: 'uk', text: 'Ich habe die Wohnungsschlüssel verloren.' });
   expect(parseModelOutput(`LANG: uk\n${text}`, text).text).toBe(text); // already in the target language
+});
+
+describe('an answer that is still in Cyrillic', () => {
+  const RU = 'Я потерял ключи от мой квартиры.';
+  // The model that was seen live: into German it only corrects the grammar, into English it translates.
+  const repeats = () => fakeAI((input) => {
+    const asked = input.messages[1].content;
+    if (asked.startsWith('Target language: English')) return 'LANG: ru\nI lost the keys to my apartment.';
+    return asked.includes('I lost the keys') ? 'LANG: en\nIch habe meine Wohnungsschlüssel verloren.' : 'LANG: ru\nЯ потерял ключи от моей квартиры.';
+  });
+
+  test('is not shown: the text goes through English instead, and only good answers are kept', async () => {
+    const [ai, cache] = [repeats(), fakeCache()];
+    const r = await (await call(path(RU, 'de', 'ru'), { ai, cache })).json();
+    expect(r).toMatchObject({ from: 'ru', to: 'de', text: 'Ich habe meine Wohnungsschlüssel verloren.' });
+    expect(ai.calls).toHaveLength(3);
+    for (const kept of cache.store.values()) expect((await kept.clone().json()).text).not.toContain('квартиры');
+    await call(path(RU, 'de', 'ru'), { ai, cache });
+    expect(ai.calls).toHaveLength(3); // a repeat costs no call
+  });
+
+  test('is an error when English fails the same way, and is never asked without end', async () => {
+    const ai = fakeAI(`LANG: ru\n${RU}`);
+    expect((await call(path(RU, 'de', 'ru'), { ai })).status).toBe(502);
+    expect(ai.calls).toHaveLength(2);
+    expect((await call(path(RU, 'en', 'ru'), { ai: fakeAI(`LANG: ru\n${RU}`) })).status).toBe(502);
+  });
+
+  test('is right when the translation only quotes a word', async () => {
+    const ai = fakeAI('LANG: en\nSag здравствуйте');
+    expect((await (await call(path('Say здравствуйте', 'de', 'en'), { ai })).json()).text).toBe('Sag здравствуйте');
+  });
+
+  test('is right for languages written in Cyrillic', async () => {
+    const ai = fakeAI('LANG: ru\nЯ загубив ключі.');
+    expect((await (await call(path(RU, 'uk', 'ru'), { ai })).json()).text).toBe('Я загубив ключі.');
+    expect(ai.calls).toHaveLength(1);
+  });
+});
+
+describe('greetings the model gets wrong', () => {
+  test('are put right in Slovenian and Croatian, also when the answer was kept earlier', async () => {
+    const cache = fakeCache();
+    for (let i = 0; i < 2; i++) expect((await (await call(path('Good evening', 'sl', 'en'), { ai: fakeAI('LANG: en\nDobri večer'), cache })).json()).text).toBe('Dober večer');
+    expect(fixGreetings('Dobri večer, vsi! Dobri dan.', 'sl')).toBe('Dober večer, vsi! Dober dan.');
+    expect(fixGreetings('Dobré popoldne', 'sl')).toBe('Dober dan');
+    expect(fixGreetings('Dobro veče, susjede.', 'hr')).toBe('Dobra večer, susjede.');
+  });
+
+  test('stay as they are inside a sentence and in other languages', () => {
+    expect(fixGreetings('Hvala za tisti Dobri večer.', 'sl')).toBe('Hvala za tisti Dobri večer.');
+    expect(fixGreetings('Dobri dnevi pridejo.', 'sl')).toBe('Dobri dnevi pridejo.');
+    expect(fixGreetings('Dobro veče, komšija.', 'bs')).toBe('Dobro veče, komšija.');
+  });
 });
