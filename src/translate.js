@@ -153,8 +153,8 @@ export async function translate({ text, from = '', to }, env = {}, { cache = glo
   const parsed = parseModelOutput(answer.text, text);
   if (!parsed.text) return fail(502, 'The translation model returned an empty answer. Try again.');
   const source = from || parsed.lang;
-  // An answer that ran out of tokens is incomplete: show it, but never keep it.
-  if (!answer.cut && cache) {
+  // An answer that ran out of tokens is incomplete, and English in Cyrillic is only the text repeated: never keep these.
+  if (!answer.cut && !(to === 'en' && mostlyCyrillic(parsed.text)) && cache) {
     const keep = new Response(JSON.stringify({ text: parsed.text, from: source }), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_SECONDS}` } });
     waitUntil(cache.put(key, keep).catch(() => {}));
   }

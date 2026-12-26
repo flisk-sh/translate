@@ -36,9 +36,10 @@ describe('Cyrillic into languages that need English in between', () => {
   });
 
   test('a model that only repeats the text is asked once, and the answer is an error', async () => {
-    const ai = fakeAI(`LANG: uk\n${UK}`);
-    expect((await call(path(UK, 'sl'), { ai })).status).toBe(502);
+    const [ai, cache] = [fakeAI(`LANG: uk\n${UK}`), fakeCache()];
+    expect((await call(path(UK, 'sl'), { ai, cache })).status).toBe(502);
     expect(ai.calls).toHaveLength(1);
+    expect(cache.store.size).toBe(0); // a later try asks the model again
     expect(needsEnglish(UK, 'en', 'sl')).toBe(false); // so the second step can never start the route again
   });
 
