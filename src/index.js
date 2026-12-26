@@ -115,7 +115,7 @@ async function route(request, env, deps) {
     case '/icon.svg':
       return new Response(head ? null : ICON_SVG, { headers: { ...BASE_HEADERS, 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
     case '/robots.txt':
-      return new Response('User-agent: *\nAllow: /$\nDisallow: /?\nDisallow: /api/\n', { headers: { 'content-type': 'text/plain' } });
+      return new Response('User-agent: *\nAllow: /$\nDisallow: /?\nDisallow: /api/\nSitemap: https://translate.flisk.si/sitemap.xml\n', { headers: { 'content-type': 'text/plain' } });
     default:
       return new Response('Not found', { status: 404, headers: { ...BASE_HEADERS, 'content-type': 'text/plain' } });
   }
