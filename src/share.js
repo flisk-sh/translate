@@ -6,7 +6,7 @@
 // Neurons per token, [in, out], from https://developers.cloudflare.com/workers-ai/platform/pricing/
 const RATES = {
   '@cf/mistralai/mistral-small-3.1-24b-instruct': [0.031876, 0.050488],
-  '@cf/meta/llama-3.1-8b-instruct-fast': [0.004119, 0.034868], // listed there as llama-3.1-8b-instruct-fp8-fast
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast': [0.026668, 0.204805],
 };
 const DEAREST = [0.06, 0.290909]; // a model without a price here is counted high, so a new one cannot overspend unseen
 

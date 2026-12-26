@@ -2,7 +2,7 @@
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import { AiShare, aboutNeurons, sharedAI } from '../src/share.js';
-import { TRANSLATE_MODEL, usedUp } from '../src/translate.js';
+import { FALLBACK_MODEL, TRANSLATE_MODEL, usedUp } from '../src/translate.js';
 import { call, fakeAI, fakeCache } from './helpers.js';
 
 const CLOUDFLARE = '4006: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare\'s Workers Paid plan';
@@ -56,6 +56,10 @@ describe('the share', () => {
 
   test('a model with no known price is counted high', () => {
     expect(aboutNeurons('@cf/new/model', input)).toBeGreaterThan(about);
+  });
+
+  test('both models have their own price', () => {
+    for (const model of [TRANSLATE_MODEL, FALLBACK_MODEL]) expect(aboutNeurons(model, input)).not.toBe(aboutNeurons('@cf/new/model', input));
   });
 
   test('a counter that is down does not stop translations', async () => {

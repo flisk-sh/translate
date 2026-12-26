@@ -5,7 +5,7 @@ import { LANGUAGES, langName, normalizeLang } from './languages.js';
 import { isQuota, sharedAI } from './share.js';
 
 export const TRANSLATE_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
-export const FALLBACK_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
+export const FALLBACK_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'; // asked only when the first fails; dearer per word, and it needs no extra tokens to think
 export const MAX_TEXT = 2000;
 export const CACHE_SECONDS = 24 * 3600;
 const TIMEOUT_MS = 25_000;
