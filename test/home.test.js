@@ -169,7 +169,9 @@ describe('home: output, headers and cost', () => {
     expect(res.headers.get('cache-control')).toBe('public, max-age=300');
     expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
     expect(html).not.toMatch(/<img\b/);
-    const external = [...html.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)].map((m) => new URL(m[1]).origin);
+    // A canonical link names the page for search engines and loads nothing.
+    expect(html).toContain('<link rel="canonical" href="https://translate.flisk.si/">');
+    const external = [...html.replace(/<link rel="canonical"[^>]*>/, '').matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)].map((m) => new URL(m[1]).origin);
     expect(new Set(external)).toEqual(new Set(['https://flisk.sh', 'https://flisk.si']));
     expect(html).toContain('https://flisk.si/assets/fonts/flisk-sans.css?v=1');
     expect(html).toContain("'Flisk Sans'");

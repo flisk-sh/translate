@@ -91,7 +91,7 @@ pre{padding:10px 12px;margin:0 0 8px;overflow-x:auto}pre code{padding:0;backgrou
 
 const ANALYTICS = '<script defer data-domain="translate.flisk.si" src="https://flisk.sh/a.js"></script>';
 
-const shell = (title, body, extraScript = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${LANG_SCRIPT}${extraScript}${FOOTER}</body></html>`;
+const shell = (title, body, extraScript = '', canonical = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${canonical ? `<link rel="canonical" href="${canonical}">` : ''}<meta name="description" content="translate.flisk.si: translate text into your language from the address bar. Free, no sign-in, no tracking ads."><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${SEARCH_LINK}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body>${BAR}${body}${SCRIPT}${LANG_SCRIPT}${extraScript}${FOOTER}</body></html>`;
 
 // Languages in the picker are alphabetical; the list in languages.js puts the common ones first.
 const SORTED = [...LANGUAGES].sort((a, b) => a.name.localeCompare(b.name));
@@ -201,6 +201,7 @@ export const homePage = ({ to, error = '', origin = 'https://translate.flisk.si'
     `<header class="top"><div class="bar">${langPicker(to, (c) => `/?to=${c}`)}</div></header><div class="home">${logo}<p class="lede">Translate text into ${LANGUAGES.length} languages. The source language is detected for you. No account.</p>${error ? `<p class="err" role="alert"><b>${esc(error)}</b></p>` : ''}${form({ text: '', from: '', to, autofocus: true })}</div>
 <main class="info">${languageGrid(to)}${phrasebook(to)}${howTo(origin)}</main>`,
     HOME_SCRIPT,
+    'https://translate.flisk.si/',
   );
 
 // Languages offered as one-click targets under the result (the picker has all of them).
