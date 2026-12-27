@@ -78,7 +78,20 @@ const GREETINGS = {
   sl: [[/Dobri (večer|dan)/, 'Dober $1'], [/Dobr[eéo] popoldne/, 'Dober dan']],
   hr: [[/Dobro veče/, 'Dobra večer']],
 };
-export const fixGreetings = (text, to) => (GREETINGS[to] ?? []).reduce((t, [wrong, right]) => t.replace(new RegExp(`(?<=^|[.!?\\n]\\s*)${wrong.source}(?!\\p{L})`, 'gu'), right), text);
+// Two more that only the text's own first words can tell (live, 2026-12-27): "Good day" became "Dobro jutro", which is "Good morning", also
+// from Ukrainian, German and French, and "Have a good day" became "Imel dobro dan". "Bonjour", "buongiorno" and "dzień dobry" serve for
+// the morning and the day, and so does "Dober dan".
+const BY_SOURCE = {
+  sl: [
+    [/^[^\p{L}\p{N}]*(good day|guten tag|bonjour|buongiorno|dzień dobry|dobar dan|dobrý de[nň]|goedendag|добар дан|добар ден)(?!\p{L})/iu, /^Dobro jutro(?!\p{L})/u, 'Dober dan'],
+    [/^[^\p{L}\p{N}]*have a (good|nice|great) day(?!\p{L})/iu, /^Imel dobro dan(?!\p{L})/u, 'Lep dan želim'],
+  ],
+};
+export function fixGreetings(text, to, source = '') {
+  for (const [said, wrong, right] of BY_SOURCE[to] ?? []) if (said.test(source)) text = text.replace(wrong, right);
+  for (const [wrong, right] of GREETINGS[to] ?? []) text = text.replace(new RegExp(`(?<=^|[.!?\\n]\\s*)${wrong.source}(?!\\p{L})`, 'gu'), right);
+  return text;
+}
 
 // "LANG: sl\nDober dan" -> { lang: 'sl', text: 'Dober dan' }. Defensive: no LANG line means the whole answer is the
 // translation and the language is unknown; fences, echoed <text> tags and an empty answer are handled.
@@ -148,7 +161,7 @@ export async function translate({ text, from = '', to }, env = {}, { cache = glo
   const hit = await cache?.match(key).catch(() => null);
   if (hit) {
     const saved = await hit.json().catch(() => null);
-    if (saved && typeof saved.text === 'string' && saved.text && !notTranslated(saved.text, to)) return { ok: true, text: fixGreetings(saved.text, to), from: String(saved.from || ''), cached: true, cut: false };
+    if (saved && typeof saved.text === 'string' && saved.text && !notTranslated(saved.text, to)) return { ok: true, text: fixGreetings(saved.text, to, text), from: String(saved.from || ''), cached: true, cut: false };
   }
   if (!env.AI?.run) return fail(503, 'Translation is not available here.');
   let answer;
@@ -176,7 +189,7 @@ export async function translate({ text, from = '', to }, env = {}, { cache = glo
     if (r.ok && !r.cut) keep(r.text, r.from);
     return r;
   }
-  const translation = fixGreetings(parsed.text, to);
+  const translation = fixGreetings(parsed.text, to, text);
   const source = from || parsed.lang;
   // An answer that ran out of tokens is incomplete: show it, but never keep it.
   if (!answer.cut) keep(translation, source);
