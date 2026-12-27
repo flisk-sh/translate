@@ -87,7 +87,15 @@ const BY_SOURCE = {
     [/^[^\p{L}\p{N}]*have a (good|nice|great) day(?!\p{L})/iu, /^Imel dobro dan(?!\p{L})/u, 'Lep dan želim'],
   ],
 };
+// "od" and "do" take the genitive. The model left the weekday as it is named: "Open Tuesday to Saturday" became "od torek do sobote".
+const GENITIVE_DAYS = { ponedeljek: 'ponedeljka', torek: 'torka', sreda: 'srede', četrtek: 'četrtka', petek: 'petka', sobota: 'sobote', nedelja: 'nedelje' };
+const AFTER_OD_DO = new RegExp(`(?<!\\p{L})(od|do)(\\s+)(${Object.keys(GENITIVE_DAYS).join('|')})(?!\\p{L})`, 'giu');
+const fixWeekdays = (text) => text.replace(AFTER_OD_DO, (_, word, gap, day) => {
+  const right = GENITIVE_DAYS[day.toLowerCase()];
+  return word + gap + (day[0] === day[0].toLowerCase() ? right : right[0].toUpperCase() + right.slice(1));
+});
 export function fixGreetings(text, to, source = '') {
+  if (to === 'sl') text = fixWeekdays(text);
   for (const [said, wrong, right] of BY_SOURCE[to] ?? []) if (said.test(source)) text = text.replace(wrong, right);
   for (const [wrong, right] of GREETINGS[to] ?? []) text = text.replace(new RegExp(`(?<=^|[.!?\\n]\\s*)${wrong.source}(?!\\p{L})`, 'gu'), right);
   return text;
