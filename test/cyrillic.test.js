@@ -99,6 +99,7 @@ describe('greetings the model gets wrong', () => {
     const cache = fakeCache();
     for (let i = 0; i < 2; i++) expect((await (await call(path('Good evening', 'sl', 'en'), { ai: fakeAI('LANG: en\nDobri večer'), cache })).json()).text).toBe('Dober večer');
     expect(fixGreetings('Dobri večer, vsi! Dobri dan.', 'sl')).toBe('Dober večer, vsi! Dober dan.');
+    for (const wrong of ['Dobro dan', 'Dobri dan', 'Dobra dan', 'Dobre dan']) expect(fixGreetings(`${wrong}, kako ste?`, 'sl')).toBe('Dober dan, kako ste?');
     expect(fixGreetings('Dobré popoldne', 'sl')).toBe('Dober dan');
     expect(fixGreetings('Dobro veče, susjede.', 'hr')).toBe('Dobra večer, susjede.');
   });
