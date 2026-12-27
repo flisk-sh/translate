@@ -1,0 +1,14 @@
+# Flisk Translate
+
+> Translate a text with a model. Free, without an account or a key.
+
+## API
+
+- [Description of the API](https://translate.flisk.si/openapi.json): OpenAPI 3.1, every call with its answers
+- [Translate](https://translate.flisk.si/api/translate?q=Dober%20dan&to=en): `GET /api/translate?q=<text>&to=<code>`
+- [Languages](https://translate.flisk.si/api/languages): `GET /api/languages`
+
+## More
+
+- [Source code](https://github.com/flisk-sh/translate)
+- [All Flisk APIs](https://platform.flisk.si/apis)

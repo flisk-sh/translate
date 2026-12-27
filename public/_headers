@@ -1,0 +1,3 @@
+# Any page may read the description of the API.
+/openapi.json
+  Access-Control-Allow-Origin: *
