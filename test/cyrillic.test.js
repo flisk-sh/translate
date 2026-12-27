@@ -122,3 +122,17 @@ describe('greetings the model gets wrong', () => {
     expect(fixGreetings('Dobro veče, komšija.', 'bs')).toBe('Dobro veče, komšija.');
   });
 });
+
+describe('weekdays after "od" and "do" in Slovenian', () => {
+  test('are in the genitive, also when the answer was kept earlier', async () => {
+    const cache = fakeCache();
+    const ai = fakeAI('LANG: en\nOdprto od torek do sobote.');
+    for (let i = 0; i < 2; i++) expect((await (await call(path('Open Tuesday to Saturday.', 'sl', 'en'), { ai, cache })).json()).text).toBe('Odprto od torka do sobote.');
+    expect(fixGreetings('Od Ponedeljek do petek, od sreda do nedelja, od četrtek do sobota.', 'sl')).toBe('Od Ponedeljka do petka, od srede do nedelje, od četrtka do sobote.');
+  });
+
+  test('stay as they are elsewhere', () => {
+    for (const right of ['V torek in v soboto.', 'Prihod petek.', 'Od torka do sobote.', 'Do sredine meseca.']) expect(fixGreetings(right, 'sl')).toBe(right);
+    expect(fixGreetings('od torek', 'hr')).toBe('od torek');
+  });
+});
