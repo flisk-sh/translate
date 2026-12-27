@@ -75,7 +75,7 @@ const notTranslated = (text, to) => !IN_CYRILLIC.has(to) && cyrillicPart(text) >
 
 // Greetings the model gets wrong every time (seen live on 2026-12-26). Only where a sentence starts: inside one the words can be right.
 const GREETINGS = {
-  sl: [[/Dobri (večer|dan)/, 'Dober $1'], [/Dobr[eéo] popoldne/, 'Dober dan']],
+  sl: [[/Dobr[aeéio] (večer|dan)/, 'Dober $1'], [/Dobr[eéo] popoldne/, 'Dober dan']],
   hr: [[/Dobro veče/, 'Dobra večer']],
 };
 // Two more that only the text's own first words can tell (live, 2026-12-27): "Good day" became "Dobro jutro", which is "Good morning", also
