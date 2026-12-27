@@ -103,6 +103,18 @@ describe('greetings the model gets wrong', () => {
     expect(fixGreetings('Dobro veče, susjede.', 'hr')).toBe('Dobra večer, susjede.');
   });
 
+  test('"Good day" is not "Good morning" in Slovenian, also from Ukrainian', async () => {
+    const model = () => fakeAI((input) => (input.messages[1].content.startsWith('Target language: English') ? 'LANG: uk\nGood day' : 'LANG: en\nDobro jutro'));
+    for (const [text, from] of [['Good day', 'en'], ['Добрий день', 'uk'], ['Guten Tag', 'de']]) expect((await (await call(path(text, 'sl', from), { ai: model() })).json()).text).toBe('Dober dan');
+    expect(fixGreetings('Dobro jutro, gospa Novak.', 'sl', 'Good day, Mrs Novak.')).toBe('Dober dan, gospa Novak.');
+    expect(fixGreetings('Dobro jutro', 'sl', 'Good morning')).toBe('Dobro jutro');
+    expect(fixGreetings('Dobro jutro. Dober dan.', 'sl', 'Good morning. Good day.')).toBe('Dobro jutro. Dober dan.');
+    expect(fixGreetings('Dobro jutro. Dober dan.', 'sl', 'Добро јутро. Добар дан.')).toBe('Dobro jutro. Dober dan.');
+    expect(fixGreetings('Imel dobro dan.', 'sl', 'Had a good day.')).toBe('Imel dobro dan.');
+    expect(fixGreetings('Dobro jutro', 'hr', 'Good day')).toBe('Dobro jutro');
+    expect(fixGreetings('Imel dobro dan!', 'sl', 'Have a good day!')).toBe('Lep dan želim!');
+  });
+
   test('stay as they are inside a sentence and in other languages', () => {
     expect(fixGreetings('Hvala za tisti Dobri večer.', 'sl')).toBe('Hvala za tisti Dobri večer.');
     expect(fixGreetings('Dobri dnevi pridejo.', 'sl')).toBe('Dobri dnevi pridejo.');
