@@ -8,6 +8,7 @@
 // A browser's address bar sends only ?q=, so `to` defaults to the first language of Accept-Language we offer, else English.
 // No keys: Workers AI translates, finished translations are cached in the Cache API for 24 hours. The one thing kept is
 // how much of its share of the free AI the site used today (share.js).
+import { notFoundPage } from './not-found.js';
 import { isLang, fromAcceptLanguage } from './languages.js';
 import { translate, cleanText, languageList } from './translate.js';
 import { AiShare } from './share.js';
@@ -117,6 +118,7 @@ async function route(request, env, deps) {
     case '/robots.txt':
       return new Response('User-agent: *\nAllow: /$\nDisallow: /?\nDisallow: /api/\nSitemap: https://translate.flisk.si/sitemap.xml\n', { headers: { 'content-type': 'text/plain' } });
     default:
+      if (!url.pathname.startsWith('/api/')) return notFoundPage(request.method);
       return new Response('Not found', { status: 404, headers: { ...BASE_HEADERS, 'content-type': 'text/plain' } });
   }
 }
