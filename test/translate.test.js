@@ -379,7 +379,7 @@ describe('the result page', () => {
     expect(html).toContain('&lt;script&gt;alert(4)&lt;/script&gt;');
     const title = /<title>(.*?)<\/title>/.exec(html)[1];
     expect(title).not.toContain('<');
-    expect(Array.from(html.matchAll(/<script/g))).toHaveLength(5); // analytics, the bar, the footer and our two inline scripts (the page and the language pill), nothing from the data
+    expect(Array.from(html.matchAll(/<script/g))).toHaveLength(6); // analytics, the bar, the footer, the microphone and our two inline scripts (the page and the language pill), nothing from the data
   });
 });
 

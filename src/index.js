@@ -26,9 +26,11 @@ export const csp = () =>
     "default-src 'none'",
     "style-src 'self' 'unsafe-inline' https://flisk.si",
     'font-src https://raw.githubusercontent.com https://flisk.si',
-    "script-src 'unsafe-inline' https://flisk.si https://flisk.sh",
+    "script-src 'unsafe-inline' https://flisk.si https://flisk.sh 'self'",
     "img-src 'self' data: https://flisk.si",
     "connect-src 'self' https://analytics.flisk.si https://flisk.sh",
+    // The microphone listens in a frame of Flisk Inference; no other page may be framed.
+    'frame-src https://inference.flisk.si',
     "form-action 'self'",
     "frame-ancestors https://analytics.flisk.si",
     "base-uri 'none'",

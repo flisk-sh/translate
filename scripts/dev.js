@@ -14,5 +14,6 @@ const standIn = {
 };
 
 const env = { PUBLIC_ORIGIN: `http://localhost:${port}`, AI: standIn };
-Bun.serve({ port, fetch: (req) => handle(req, env, { cache: null }) });
+// Cloudflare answers the files in public/ itself; the pages need this one.
+Bun.serve({ port, fetch: (req) => new URL(req.url).pathname === '/voice-mic.js' ? new Response(Bun.file(new URL('../public/voice-mic.js', import.meta.url))) : handle(req, env, { cache: null }) });
 console.log(`translate on http://localhost:${port} (translation: local stand-in)`);
