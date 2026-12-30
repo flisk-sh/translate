@@ -11,6 +11,7 @@ const svg = (d, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 
 // Two opposing arrows: the sign on the Translate button. The product icon is the delivered /icon.svg (src/icon.js).
 const ARROWS = '<path d="M4 8h16M16 4l4 4-4 4"/><path d="M20 16H4M8 12l-4 4 4 4"/>';
 export const ICON = {
+  mic: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   translate: (s) => svg(ARROWS, s),
   swap: (s) => svg('<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>', s),
   copy: (s) => svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', s),
@@ -49,6 +50,7 @@ form.tr .pick{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 form.tr select{flex:1;min-width:0;height:40px;border:1px solid #dfe1e5;border-radius:20px;padding:0 14px;font:inherit;background:#fff;color:inherit}
 .ib{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#5f6368;cursor:pointer;flex:none}
 .ib:hover{background:#f1f3f4}
+.ib[hidden]{display:none}.ib.mic[aria-pressed=true]{background:#0d9488;color:#fff}.tr .row .mic{margin-left:auto}
 .ta{border:1px solid #dfe1e5;border-radius:18px;padding:12px 16px;background:#fff;box-shadow:0 1px 6px rgba(32,33,36,.08)}
 .ta:focus-within{box-shadow:0 1px 8px rgba(32,33,36,.2);border-color:transparent}
 .ta textarea{display:block;width:100%;min-height:110px;resize:vertical;border:0;outline:0;font:inherit;font-size:16px;background:transparent;color:inherit}
@@ -126,15 +128,18 @@ function form({ text, from, to, detected = '', hasResult = false, autofocus = fa
   return `<form class="tr" action="/" method="get" data-detected="${esc(detected)}"${hasResult ? ' data-has-result' : ''}>
 <div class="pick"><select name="from" aria-label="Translate from"><option value=""${from ? '' : ' selected'}>Detect language</option>${options(from)}</select><button class="ib" type="button" data-swap title="Swap languages" aria-label="Swap languages">${ICON.swap(20)}</button><select name="to" id="to" aria-label="Translate into">${options(to)}</select></div>
 <div class="ta"><textarea name="q" maxlength="2000" aria-label="Text to translate" placeholder="Type or paste text to translate"${autofocus ? ' autofocus' : ''}>${esc(text)}</textarea></div>
-<div class="row"><span class="hint">Up to 2000 characters. Ctrl or Cmd + Enter translates.</span><button class="go" type="submit">${ICON.translate(18)}Translate</button></div>
+<div class="row"><span class="hint">Up to 2000 characters. Ctrl or Cmd + Enter translates.</span><button class="ib mic" type="button" data-voice-mic aria-label="Talk" hidden>${ICON.mic}</button><button class="go" type="submit">${ICON.translate(18)}Translate</button></div>
 </form>`;
 }
 
-const SCRIPT = `<script>(()=>{const f=document.querySelector('form.tr');if(!f)return;
+const SCRIPT = `<script src="/voice-mic.js" defer></script><script>(()=>{const f=document.querySelector('form.tr');if(!f)return;
 const from=f.elements.from,to=f.elements.to,q=f.elements.q,out=document.getElementById('out');
 f.querySelector('[data-swap]').addEventListener('click',()=>{const next=from.value||f.dataset.detected||(to.value==='en'?'uk':'en');from.value=to.value;to.value=next;if(out&&f.hasAttribute('data-has-result')){q.value=out.innerText;f.requestSubmit()}});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();f.requestSubmit()}});
 to.addEventListener('change',()=>{if(f.hasAttribute('data-has-result'))f.requestSubmit()});
+// The microphone listens in the language that is translated from; with "Detect language", in the one found last, else English.
+const mic=f.querySelector('[data-voice-mic]'),heard=()=>{mic.dataset.voiceLang=from.value||f.dataset.detected||'en'};
+if(mic){mic.addEventListener('pointerdown',heard);mic.addEventListener('keydown',heard);heard()}
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(out.innerText);const t=b.lastChild.textContent;b.lastChild.textContent='Copied';setTimeout(()=>{b.lastChild.textContent=t},1500)}catch(e){}}));
 document.querySelectorAll('[data-focus]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();to.focus()}));
 })()</script>`;

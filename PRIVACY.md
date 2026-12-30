@@ -12,6 +12,10 @@ The database holds these tables and fields:
 
 Durable Object: `AI_SHARE`. It is in use, but GEL could not read what is kept in it.
 
+## The microphone
+
+Press the microphone and talk, and your words are typed into the box. Nothing is sent by itself. A small frame of inference.flisk.si listens, only after you press it. It writes the words in your browser where it can, and then your voice stays on your device; the mic says so. Where it cannot, or while the model still loads, the sound goes to Flisk, which writes it down and does not keep it. Translate never gets the sound.
+
 ## Cookies
 
 GEL found no cookie names in the code it can read. This does not mean no cookie is set: a name built at run time is unread.
