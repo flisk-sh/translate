@@ -48,6 +48,18 @@ main.res>form.tr{max-width:760px}
 .lang-menu [aria-current="true"]{color:#0f766e;font-weight:600}.lang-menu [aria-current="true"]::after{content:"\\2713"}
 form.tr .pick{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 form.tr select{flex:1;min-width:0;height:40px;border:1px solid #dfe1e5;border-radius:20px;padding:0 14px;font:inherit;background:#fff;color:inherit}
+/* Select boxes: our own arrow with room beside it. Where the browser can style the open list, it looks like the page. */
+form.tr select { appearance: none; -webkit-appearance: none; padding-right: 38px; background: linear-gradient(45deg, transparent 50%, #8a9099 50%) no-repeat right 19px center / 5px 5px, linear-gradient(135deg, #8a9099 50%, transparent 50%) no-repeat right 14px center / 5px 5px, #fff; text-overflow: ellipsis; cursor: pointer; }
+form.tr select option { background-color: #fff; color: #1f2328; }
+@supports (appearance: base-select) {
+  form.tr select, form.tr select::picker(select) { appearance: base-select; }
+  form.tr select { display: inline-flex; align-items: center; white-space: nowrap; }
+  form.tr select::picker-icon { display: none; }
+  form.tr select::picker(select) { max-height: min(360px, 60vh); overflow-y: auto; margin-block: 6px; padding: 6px; border: 1px solid #dadce0; border-radius: 12px; background: #fff; color: #1f2328; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+  form.tr select option { min-height: 0; gap: 12px; padding: 8px 10px; border-radius: 8px; background-color: transparent; }
+  form.tr select option:hover, form.tr select option:focus-visible { background-color: #f1f3f4; }
+  form.tr select option::checkmark { order: 1; margin-left: auto; }
+}
 .ib{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#5f6368;cursor:pointer;flex:none}
 .ib:hover{background:#f1f3f4}
 .ib[hidden]{display:none}.ib.mic[aria-pressed=true]{background:#0d9488;color:#fff}.tr .row .mic{margin-left:auto}
